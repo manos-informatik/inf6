@@ -185,7 +185,7 @@ h3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-areas:
-    "binary ascii algorithmen"
+    "binary ascii grundstrukturen"
     "software von-neumann .";
   gap: 1rem;
 }
@@ -194,8 +194,8 @@ h3 {
   grid-area: binary;
 }
 
-.card-algorithmen {
-  grid-area: algorithmen;
+.card-grundstrukturen {
+  grid-area: grundstrukturen;
 }
 
 .card-von-neumann {
@@ -340,7 +340,7 @@ h3 {
     grid-template-areas:
       "binary"
       "ascii"
-      "algorithmen"
+      "grundstrukturen"
       "software"
       "von-neumann";
   }

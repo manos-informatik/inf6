@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grundstruktur-Simulation</title>
+  <link rel="icon" type="image/png" href="../assets/images/favicon.png" />
+  <link rel="stylesheet" href="../assets/css/main.css" />
+  <link rel="stylesheet" href="../assets/css/grundstrukturen.css" />
+</head>
+<body data-page-key="grundstruktur">
+  <header class="hero">
+    <div class="progress-toolbar gs-wide" aria-label="Fortschritt Aktionen">
+      <button class="progress-btn" id="saveProgressBtn" type="button">Fortschritt speichern ↑</button>
+      <button class="progress-btn" id="loadProgressBtn" type="button">Fortschritt laden ↓</button>
+      <a class="progress-btn" href="grundstrukturen.html">Zur Übersicht ←</a>
+      <a class="progress-btn" href="../index.html">Zur Startseite ←</a>
+      <input id="loadProgressFile" type="file" accept="application/json,.json" hidden />
+      <span class="progress-message" id="progressMessage" aria-live="polite"></span>
+    </div>
+
+    <div class="hero-inner gs-wide">
+      <div>
+        <p class="eyebrow" id="structKicker">Algorithmische Grundstrukturen</p>
+        <div class="gs-title-row">
+          <h1 id="structTitle">Grundstruktur</h1>
+          <button class="hint-bulb" id="infoBtn" type="button" aria-label="Erklärung anzeigen">💡</button>
+        </div>
+      </div>
+      <div class="mascot-wrap" aria-hidden="true">
+        <img class="mascot" src="../assets/images/byte/Byte_normal.png" alt="" />
+        <span class="speech" id="byteSpeech">Klicke auf „Nächster Schritt“ und schau zu!</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container gs-page">
+    <section class="gs-controls-card" aria-label="Programmsteuerung">
+      <div class="action-row">
+        <button class="gs-btn ghost" id="prevBtn" type="button">◀ Vorheriger Schritt</button>
+        <button class="gs-btn" id="nextBtn" type="button">Nächster Schritt ▶</button>
+        <button class="gs-btn" id="autoBtn" type="button">Auto ▶</button>
+        <button class="gs-btn ghost" id="resetBtn" type="button">Zurücksetzen ↺</button>
+        <label class="gs-speed" for="speedRange">
+          Tempo
+          <input id="speedRange" type="range" min="1" max="5" step="1" value="3" aria-label="Tempo der Auto-Ausführung" />
+        </label>
+      </div>
+      <p class="gs-note" id="stepNote" aria-live="polite"></p>
+    </section>
+
+    <div class="gs-panels">
+      <section class="gs-panel gs-panel-sim" aria-label="Simulation">
+        <h2>Simulation</h2>
+        <div class="gs-pills" id="pills"></div>
+        <div class="gs-board-wrap">
+          <div class="gs-axis-y" aria-hidden="true">
+            <span>4</span><span>3</span><span>2</span><span>1</span><span>0</span>
+          </div>
+          <div class="gs-board" id="board" role="img" aria-label="Spielfeld mit Roboter">
+            <div class="gs-cells" id="cells"></div>
+            <div class="gs-marker gs-free-cell" id="freeCell" hidden></div>
+            <div class="gs-marker gs-wall-bar" id="wallBar" hidden></div>
+            <div class="gs-robot" id="robot"></div>
+          </div>
+          <div class="gs-axis-x" aria-hidden="true">
+            <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span>
+          </div>
+        </div>
+        <p class="gs-legend">
+          <span class="lg-start">Startfeld</span>
+          <span class="lg-trail">schon besucht</span>
+          <span class="lg-wall">Wand erkannt</span>
+        </p>
+      </section>
+
+      <section class="gs-panel gs-panel-flow" aria-label="Flussdiagramm">
+        <h2>Flussdiagramm</h2>
+        <div class="gs-scroll" id="flowScroll"></div>
+      </section>
+
+      <section class="gs-panel gs-panel-code" aria-label="Pseudocode">
+        <h2>Pseudocode</h2>
+        <div class="gs-scroll" id="codeScroll">
+          <div class="gs-code" id="code"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="overlay" id="infoOverlay" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <div class="overlay-content">
+      <h2 id="infoTitle">Erklärung</h2>
+      <p id="infoText"></p>
+      <pre id="infoCode"></pre>
+      <div class="action-row">
+        <button class="gs-btn" id="infoCloseBtn" type="button">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer gs-wide-footer">
+    <p>&copy; 2026 Martin-Andersen-Nexö-Gymnasium Dresden</p>
+  </footer>
+
+  <script src="../assets/js/progress.js"></script>
+  <script src="../assets/js/grundstruktur.js"></script>
+</body>
+</html>

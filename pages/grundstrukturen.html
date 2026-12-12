@@ -1,43 +1,36 @@
 <!doctype html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Algorithmische Grundstrukturen</title>
-  <link rel="icon" type="image/png" href="../assets/images/favicon.png" />
-  <link rel="stylesheet" href="../assets/css/main.css" />
-  <link rel="stylesheet" href="../assets/css/grundstrukturen.css" />
+  <link rel="icon" type="image/png" href="../assets/images/favicon.png">
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <link rel="stylesheet" href="../assets/css/kurs.css">
+  <link rel="stylesheet" href="../assets/css/auswahl.css">
 </head>
 <body data-page-key="grundstrukturen">
   <header class="hero">
-    <div class="progress-toolbar" aria-label="Fortschritt Aktionen">
-      <button class="progress-btn" id="saveProgressBtn" type="button">Fortschritt speichern ↑</button>
-      <button class="progress-btn" id="loadProgressBtn" type="button">Fortschritt laden ↓</button>
-      <a class="progress-btn" href="../index.html">Zur Startseite ←</a>
-      <input id="loadProgressFile" type="file" accept="application/json,.json" hidden />
-      <span class="progress-message" id="progressMessage" aria-live="polite"></span>
-    </div>
-
+    <nav class="crumbs" aria-label="Kursnavigation">
+      <a href="../index.html"><span aria-hidden="true">←</span> Alle Themen</a>
+    </nav>
     <div class="hero-inner">
       <div>
-        <p class="eyebrow">TC Klasse 6</p>
+        <p class="eyebrow">TC · Klasse 6</p>
         <h1>Algorithmische Grundstrukturen</h1>
       </div>
       <div class="mascot-wrap" aria-hidden="true">
-        <img class="mascot" src="../assets/images/byte/Byte_Thinking.png" alt="" />
-        <span class="speech">Such dir eine Grundstruktur aus. Mein Roboter läuft sie dir vor!</span>
+        <span class="speech">Wo läuft der Roboter hin?</span>
+        <img class="mascot" src="../assets/images/byte/Byte_Thinking.png" alt="">
       </div>
     </div>
   </header>
 
   <main class="container">
-    <section>
-      <h2>Wähle eine Grundstruktur</h2>
-
-      <div class="gs-tiles">
-        <article class="card struct-card struct-card-befehl" data-link="grundstruktur.html?typ=befehl" tabindex="0" role="link">
-          <div class="struct-icon" aria-hidden="true">
-            <svg viewBox="0 0 64 64" focusable="false">
+    <h2>Wähle eine Simulation</h2>
+    <div class="structures">
+      <a class="topic befehl" href="grundstruktur.html?typ=befehl">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false">
               <rect x="13" y="5" width="38" height="10" rx="4" />
               <rect x="13" y="27" width="38" height="10" rx="4" />
               <rect x="13" y="49" width="38" height="10" rx="4" />
@@ -45,70 +38,52 @@
               <path d="M28.5 23.5 L32 27 L35.5 23.5" />
               <path d="M32 37 L32 49" />
               <path d="M28.5 45.5 L32 49 L35.5 45.5" />
-            </svg>
-          </div>
-          <p class="struct-kicker">Sequenz</p>
-          <h3>Befehl</h3>
-          <p>Der Roboter arbeitet 20 Befehle der Reihe nach ab und läuft einmal am Rand entlang.</p>
-          <a class="btn" href="grundstruktur.html?typ=befehl">Simulation öffnen</a>
-        </article>
-
-        <article class="card struct-card struct-card-verzweigung" data-link="grundstruktur.html?typ=verzweigung" tabindex="0" role="link">
-          <div class="struct-icon" aria-hidden="true">
-            <svg viewBox="0 0 64 64" focusable="false">
+            </svg></div>
+        <span class="type">1 · Sequenz</span>
+        <h3>Befehl</h3>
+        <p>Wie kommt der Roboter mit 20 Befehlen einmal um das Spielfeld?</p>
+      </a>
+      <a class="topic verzweigung" href="grundstruktur.html?typ=verzweigung">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false">
               <path d="M32 4 L32 13" />
               <path d="M32 13 L50 30 L32 47 L14 30 Z" />
               <path d="M14 30 L6 30 L6 56" />
               <path d="M2 52 L6 56 L10 52" />
               <path d="M50 30 L58 30 L58 56" />
               <path d="M54 52 L58 56 L62 52" />
-            </svg>
-          </div>
-          <p class="struct-kicker">Bedingung</p>
-          <h3>Verzweigung</h3>
-          <p>WENN vor dem Roboter eine Wand ist, dreht er sich. SONST läuft er weiter.</p>
-          <a class="btn" href="grundstruktur.html?typ=verzweigung">Simulation öffnen</a>
-        </article>
-
-        <article class="card struct-card struct-card-schleife" data-link="grundstruktur.html?typ=schleife" tabindex="0" role="link">
-          <div class="struct-icon" aria-hidden="true">
-            <svg viewBox="0 0 64 64" focusable="false">
+            </svg></div>
+        <span class="type">2 · Bedingung</span>
+        <h3>Verzweigung</h3>
+        <p>Wann läuft der Roboter geradeaus und wann dreht er sich?</p>
+      </a>
+      <a class="topic schleife" href="grundstruktur.html?typ=schleife">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false">
               <path d="M48 20 A20 20 0 1 0 52 38" />
               <path d="M40 18 L49 20 L47 29" />
               <rect x="24" y="24" width="16" height="16" rx="4" />
-            </svg>
-          </div>
-          <p class="struct-kicker">Wiederholung</p>
-          <h3>Schleife</h3>
-          <p>SOLANGE der Roboter nicht wieder am Start steht, wiederholt er dieselben Schritte.</p>
-          <a class="btn" href="grundstruktur.html?typ=schleife">Simulation öffnen</a>
-        </article>
-
-        <article class="card struct-card struct-card-variable" data-link="grundstruktur.html?typ=variable" tabindex="0" role="link">
-          <div class="struct-icon" aria-hidden="true">
-            <svg viewBox="0 0 64 64" focusable="false">
+            </svg></div>
+        <span class="type">3 · Wiederholung</span>
+        <h3>Schleife</h3>
+        <p>Welche Schritte wiederholt der Roboter bis zum Startfeld?</p>
+      </a>
+      <a class="topic variable" href="grundstruktur.html?typ=variable">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false">
               <path d="M32 4 L32 15" />
               <path d="M28 11 L32 15 L36 11" />
               <rect x="9" y="20" width="46" height="24" rx="7" />
               <text x="32" y="37" text-anchor="middle">pos</text>
               <path d="M32 44 L32 55" />
               <path d="M28 51 L32 55 L36 51" />
-            </svg>
-          </div>
-          <p class="struct-kicker">Datenspeicher</p>
-          <h3>Variable</h3>
-          <p>Der Roboter merkt sich seine Position in <span class="code-var">pos</span> und vergleicht sie mit <span class="code-var">start_pos</span>.</p>
-          <a class="btn" href="grundstruktur.html?typ=variable">Simulation öffnen</a>
-        </article>
-      </div>
-    </section>
+            </svg></div>
+        <span class="type">4 · Datenspeicher</span>
+        <h3>Variable</h3>
+        <p>Wie merkt sich der Roboter, auf welchem Feld er steht?</p>
+      </a>
+    </div>
   </main>
 
-  <footer class="footer">
-    <p>&copy; 2026 Martin-Andersen-Nexö-Gymnasium Dresden</p>
-  </footer>
-
-  <script src="../assets/js/progress.js"></script>
+  <footer class="footer"><p>&copy; 2026 Martin-Andersen-Nexö-Gymnasium Dresden</p></footer>
+  <script src="../assets/js/kurs.js"></script>
   <script src="../assets/js/home.js"></script>
 </body>
 </html>

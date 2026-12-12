@@ -21,7 +21,7 @@
 
   function createTracer() {
     const steps = [];
-    const robot = { x: 0, y: 0, dir: 'N' };
+    const robot = { x: 0, y: 0, dir: 'N', rotation: 0 };
     const visited = ['0,0'];
     const vars = {};
 
@@ -37,7 +37,7 @@
           look: null,
           testStart: false,
           note,
-          robot: { x: robot.x, y: robot.y, dir: robot.dir },
+          robot: { ...robot },
           visited: visited.slice(),
           vars: Object.keys(vars).length
             ? { pos: vars.pos ? vars.pos.slice() : null, start_pos: vars.start_pos ? vars.start_pos.slice() : null }
@@ -60,6 +60,7 @@
       },
       turn() {
         robot.dir = RIGHT[robot.dir];
+        robot.rotation += 90;
       },
       atStart() {
         return robot.x === 0 && robot.y === 0;
@@ -128,7 +129,7 @@
       key: 'befehl',
       title: 'Befehl',
       kicker: 'Grundstruktur 1 · Sequenz',
-      speech: 'Ein Befehl nach dem anderen - ganz ohne Abkürzung.',
+      speech: 'Was macht der nächste Befehl?',
       info: {
         title: 'Befehl (Sequenz)',
         text: 'Befehle werden der Reihe nach ausgeführt - Schritt für Schritt. Hier sind es 20 einzelne Befehle, damit der Roboter einmal außen herumläuft.',
@@ -218,7 +219,7 @@
 
       if (done) {
         t.turn();
-        t.add('finalturn', 6, 'Zum Schluss noch einmal nach rechts drehen: Der Roboter steht wieder genau in der Ausgangsstellung (Blick nach ' + DIR[t.robot.dir].name + ').', { edge: 'check-ja' });
+        t.add('finalturn', 6, 'Der Roboter dreht sich nach rechts und schaut wieder nach Norden.', { edge: 'check-ja' });
         t.add('end', 7, 'Der Roboter ist wieder am Start und schaut nach Norden. Das Programm ist fertig.');
         break;
       }
@@ -228,7 +229,7 @@
       key: 'verzweigung',
       title: 'Verzweigung',
       kicker: 'Grundstruktur 2 · Bedingung',
-      speech: 'Zwei Wege - die Bedingung entscheidet, welcher genommen wird.',
+      speech: 'Was passiert vor einer Wand?',
       info: {
         title: 'Verzweigung (Bedingung)',
         text: 'Der Ablauf hängt von einer Bedingung ab - es gibt mindestens zwei mögliche Wege. Achte im Flussdiagramm auf die gelbe Raute und den Pfeil, der gerade leuchtet.',
@@ -295,7 +296,7 @@
       });
       if (done) {
         t.turn();
-        t.add('finalturn', 7, 'Zum Schluss noch einmal nach rechts drehen: Der Roboter steht wieder genau in der Ausgangsstellung (Blick nach ' + DIR[t.robot.dir].name + ').', { edge: 'cond-ja' });
+        t.add('finalturn', 7, 'Der Roboter dreht sich nach rechts und schaut wieder nach Norden.', { edge: 'cond-ja' });
         t.add('end', 8, 'Die Schleife ist beendet. Der Roboter steht wieder am Start und schaut nach Norden.');
         break;
       }
@@ -322,7 +323,7 @@
       key: 'schleife',
       title: 'Schleife',
       kicker: 'Grundstruktur 3 · Wiederholung',
-      speech: 'Dieselben Befehle - aber nur noch einmal aufgeschrieben.',
+      speech: 'Wann endet die Schleife?',
       info: {
         title: 'Schleife (Wiederholung)',
         text: 'Ein Befehl oder eine Befehlsgruppe wird mehrfach ausgeführt - solange eine Bedingung erfüllt ist. Vergleiche das kurze Programm hier mit den 20 Befehlen bei der Sequenz.',
@@ -407,7 +408,7 @@
       });
       if (same) {
         t.turn();
-        t.add('finalturn', 11, 'Zum Schluss noch einmal nach rechts drehen: Der Roboter steht wieder genau in der Ausgangsstellung (Blick nach ' + DIR[t.robot.dir].name + ').', { edge: 'cond-nein' });
+        t.add('finalturn', 11, 'Der Roboter dreht sich nach rechts und schaut wieder nach Norden.', { edge: 'cond-nein' });
         t.add('end', 12, 'Beide Variablen sind gleich. Der Roboter steht wieder am Start und schaut nach Norden.');
         break;
       }
@@ -437,7 +438,7 @@
       key: 'variable',
       title: 'Variable',
       kicker: 'Grundstruktur 4 · Datenspeicher',
-      speech: 'In pos steht immer, wo ich gerade stehe.',
+      speech: 'Wann ändert sich pos?',
       info: {
         title: 'Variable (Datenzwischenspeicher)',
         text: 'Eine Variable speichert einen Wert. Dieser Wert kann im Programm genutzt und verändert werden. Variablennamen sind hier rot geschrieben.',
@@ -641,10 +642,8 @@
   const autoBtn = el('autoBtn');
   const resetBtn = el('resetBtn');
   const speedRange = el('speedRange');
-  const infoBtn = el('infoBtn');
-  const infoOverlay = el('infoOverlay');
-  const infoCloseBtn = el('infoCloseBtn');
-
+  const timeline = el('timeline');
+  timeline.max = program.steps.length - 1;
   document.title = program.title + ' - Algorithmische Grundstrukturen';
   el('structTitle').textContent = program.title;
   el('structKicker').textContent = program.kicker;
@@ -689,7 +688,6 @@
 
   const showVars = typ === 'variable';
   pillsBox.innerHTML =
-    '<span class="status-pill" id="pillStep"></span>' +
     '<span class="status-pill" id="pillPos"></span>' +
     '<span class="status-pill" id="pillDir"></span>' +
     (showVars
@@ -713,26 +711,12 @@
   let index = 0;
   let autoTimer = null;
 
-  const readState = () => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
-      return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch {
-      return {};
-    }
-  };
-
+  const readState = () => Kurs.read(STORAGE_KEY);
   const writeState = () => {
     const state = readState();
-    state.steps = state.steps && typeof state.steps === 'object' ? state.steps : {};
-    state.steps[typ] = index;
+    state.steps = { ...state.steps, [typ]: index };
     state.speed = Number(speedRange.value);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* Speicher nicht verfügbar - die Seite funktioniert trotzdem */
-    }
+    Kurs.save(STORAGE_KEY, state);
   };
 
   const applyState = (state) => {
@@ -741,7 +725,7 @@
       speedRange.value = String(state.speed);
     }
     const saved = state.steps ? state.steps[typ] : null;
-    if (typeof saved === 'number' && saved >= 0 && saved < program.steps.length) {
+    if (Number.isInteger(saved) && saved >= 0 && saved < program.steps.length) {
       index = saved;
     }
   };
@@ -809,7 +793,9 @@
 
     robotEl.style.setProperty('--rx', step.robot.x);
     robotEl.style.setProperty('--ry', step.robot.y);
-    robotEl.style.setProperty('--rot', DIR[step.robot.dir].rot + 'deg');
+    // Die letzte Rechtsdrehung führt von 270° auf 360°.
+    robotEl.style.setProperty('--rot', step.robot.rotation + 'deg');
+    cellByKey['0,0'].querySelector('.gs-cell-label').hidden = step.robot.x === 0 && step.robot.y === 0;
 
     const look = step.look;
     if (look && look.wall) {
@@ -829,6 +815,7 @@
       freeCell.hidden = true;
     }
 
+    timeline.value = index;
     pillStep.textContent = 'Schritt ' + index + ' / ' + (program.steps.length - 1);
     pillPos.textContent = 'Position ' + posText(step.robot.x, step.robot.y);
     pillDir.textContent = 'Richtung ' + DIR[step.robot.dir].arrow + ' ' + DIR[step.robot.dir].name;
@@ -836,9 +823,9 @@
     if (showVars) {
       const vars = step.vars;
       pillVarPos.innerHTML = '<span class="code-var">pos</span> = ' +
-        (vars && vars.pos ? posText(vars.pos[0], vars.pos[1]) : 'noch nicht gesetzt');
+        (vars && vars.pos ? posText(vars.pos[0], vars.pos[1]) : '–');
       pillVarStart.innerHTML = '<span class="code-var">start_pos</span> = ' +
-        (vars && vars.start_pos ? posText(vars.start_pos[0], vars.start_pos[1]) : 'noch nicht gesetzt');
+        (vars && vars.start_pos ? posText(vars.start_pos[0], vars.start_pos[1]) : '–');
     }
 
     board.setAttribute('aria-label',
@@ -846,6 +833,7 @@
 
     setNote(step.note, last);
 
+    resetBtn.disabled = index === 0 && !autoTimer;
     prevBtn.disabled = index === 0;
     nextBtn.disabled = last;
     if (last) stopAuto();
@@ -868,7 +856,7 @@
       window.clearTimeout(autoTimer);
       autoTimer = null;
     }
-    autoBtn.textContent = 'Auto ▶';
+    autoBtn.textContent = '▶ Auto';
   }
 
   function tick() {
@@ -883,7 +871,8 @@
 
   function startAuto() {
     if (index >= program.steps.length - 1) return;
-    autoBtn.textContent = 'Pause ⏸';
+    resetBtn.disabled = false;
+    autoBtn.textContent = 'Ⅱ Pause';
     autoTimer = window.setTimeout(tick, SPEEDS[Number(speedRange.value) - 1]);
   }
 
@@ -899,43 +888,18 @@
   });
   speedRange.addEventListener('input', writeState);
 
-  /* Erklärung im Modal */
-  function openInfo() {
-    infoOverlay.classList.add('is-visible');
-    infoCloseBtn.focus();
-  }
-
-  function closeInfo() {
-    infoOverlay.classList.remove('is-visible');
-    infoBtn.focus();
-  }
-
-  infoBtn.addEventListener('click', openInfo);
-  infoCloseBtn.addEventListener('click', closeInfo);
-  infoOverlay.addEventListener('click', (event) => {
-    if (event.target === infoOverlay) closeInfo();
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && infoOverlay.classList.contains('is-visible')) {
-      closeInfo();
-    }
-  });
-
-  window.TC6PageState = {
-    collectProgress: () => readState(),
-    restoreProgress: (state) => {
-      applyState(state);
-      render();
-    }
-  };
-
+  timeline.addEventListener('input', () => { stopAuto(); goTo(Number(timeline.value)); });
+  const views = document.querySelectorAll('.views button');
+  views.forEach(button => button.addEventListener('click', () => {
+    views.forEach(view => {
+      view.setAttribute('aria-pressed', view === button);
+      el(view.getAttribute('aria-controls')).classList.toggle('selected', view === button);
+    });
+    render();
+  }));
+  el('infoBtn').addEventListener('click', stopAuto);
+  window.addEventListener('pagehide', stopAuto);
+  window.matchMedia('(max-width: 1050px)').addEventListener('change', render);
   applyState(readState());
-  const shared = window.TC6Progress && window.TC6Progress.readStoredProgress
-    ? window.TC6Progress.readStoredProgress()
-    : null;
-  if (shared && shared.pages && shared.pages.grundstruktur && shared.pages.grundstruktur.pageState) {
-    applyState(shared.pages.grundstruktur.pageState);
-  }
-
   render();
 })();

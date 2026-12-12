@@ -1,89 +1,61 @@
 <!doctype html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TC Klasse 6 - Lernhilfe</title>
-  <link rel="icon" type="image/png" href="assets/images/favicon.png" />
-  <link rel="stylesheet" href="assets/css/main.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Informatik · Klasse 6</title>
+  <link rel="icon" type="image/png" href="assets/images/favicon.png">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/kurs.css">
+  <link rel="stylesheet" href="assets/css/auswahl.css">
 </head>
 <body data-page-key="landing">
   <header class="hero">
-    <div class="progress-toolbar" aria-label="Fortschritt Aktionen">
-      <button class="progress-btn" id="saveProgressBtn" type="button">Fortschritt speichern ↑</button>
-      <button class="progress-btn" id="loadProgressBtn" type="button">Fortschritt laden ↓</button>
-      <input id="loadProgressFile" type="file" accept="application/json,.json" hidden />
-      <span class="progress-message" id="progressMessage" aria-live="polite"></span>
-    </div>
-
     <div class="hero-inner">
       <div>
-        <p class="eyebrow">TC Klasse 6</p>
-        <h1>Lernhilfe Informatik</h1>
+        <p class="eyebrow">TC · Klasse 6</p>
+        <h1>Informatik</h1>
       </div>
       <div class="mascot-wrap" aria-hidden="true">
-        <img class="mascot" src="assets/images/byte/Byte_normal.png" alt="" />
-        <span class="speech">Hi! Ich bin Byte. Ich freue mich mit dir zu lernen!</span>
+        <span class="speech">Hi, ich bin Byte!</span>
+        <img class="mascot" src="assets/images/byte/Byte_normal.png" alt="">
       </div>
     </div>
   </header>
 
   <main class="container">
-    <section>
-      <h2>Themen</h2>
-
-      <div class="grid">
-        <article class="card active card-binary" data-link="pages/binaer-ascii.html" tabindex="0" role="link">
-          <h3>Binärzahlen</h3>
-          <p>
-            Interaktive Darstellung von Binärzahlen und ASCII-Zeichen.
-          </p>
-          <a class="btn" href="pages/binaer-ascii.html">Jetzt lernen</a>
-        </article>
-
-        <article class="card active card-ascii" data-link="pages/ascii-kunst.html" tabindex="0" role="link">
-          <h3>ASCII-Kunst aus Bildern</h3>
-          <p>
-            Lade ein Bild hoch oder nutze einen Bildlink und verwandle es in eine ASCII-Grafik.
-          </p>
-          <a class="btn" href="pages/ascii-kunst.html">Jetzt ausprobieren</a>
-        </article>
-
-        <article class="card active card-grundstrukturen" data-link="pages/grundstrukturen.html" tabindex="0" role="link">
-          <h3>Algorithmische Grundstrukturen</h3>
-          <p>
-            Befehl, Verzweigung, Schleife und Variable - jeweils mit Flussdiagramm,
-            Pseudocode und einem Roboter, den du Schritt für Schritt laufen lässt.
-          </p>
-          <a class="btn" href="pages/grundstrukturen.html">Jetzt lernen</a>
-        </article>
-
-        <article class="card active card-software" data-link="pages/hard-software.html" tabindex="0" role="link">
-          <h3>Hard- und Software</h3>
-          <p>
-            Entdecke das Schichtenmodell, Missionen und ein Schnittstellen-Quiz
-            zum Zusammenspiel von Hard- und Software.
-          </p>
-          <a class="btn" href="pages/hard-software.html">Jetzt lernen</a>
-        </article>
-
-        <article class="card active card-von-neumann" data-link="pages/von-neumann.html" tabindex="0" role="link">
-          <h3>Von-Neumann-Rechner</h3>
-          <p>
-            Erkunde Speicherwerk, Steuerwerk, Rechenwerk, Bus-System und
-            simuliere einen einfachen Von-Neumann-Rechner.
-          </p>
-          <a class="btn" href="pages/von-neumann.html">Jetzt lernen</a>
-        </article>
-      </div>
-    </section>
+    <h2>Wähle ein Thema</h2>
+    <div class="topics">
+      <a class="topic bits" href="pages/binaer-ascii.html">
+        <div class="art"><img src="assets/images/bits.svg" alt=""></div>
+        <h3>Binärzahlen &amp; ASCII</h3>
+        <p>Schalte Bits ein und aus und entdecke, welche Zahl oder welches Zeichen entsteht.</p>
+      </a>
+      <a class="topic ascii" href="pages/ascii-kunst.html">
+        <div class="art"><img src="assets/images/ascii.svg" alt=""></div>
+        <h3>ASCII-Kunst</h3>
+        <p>Verwandle ein Bild in ein Kunstwerk aus Buchstaben und Zeichen.</p>
+      </a>
+      <a class="topic robot" href="pages/grundstrukturen.html">
+        <div class="art"><img src="assets/images/robot.svg" alt=""></div>
+        <h3>Grundstrukturen</h3>
+        <p>Steuere einen Roboter mit Befehlen, Verzweigungen und Schleifen.</p>
+      </a>
+      <a class="topic desktop" href="pages/hard-software.html">
+        <div class="art"><img src="assets/images/desktop.svg" alt=""></div>
+        <h3>Hard- und Software</h3>
+        <p>Verfolge den Weg vom Klick auf „Drucken“ bis zum fertigen Blatt.</p>
+      </a>
+      <a class="topic cpu" href="pages/von-neumann.html">
+        <div class="art"><img src="assets/images/cpu.svg" alt=""></div>
+        <h3>Von-Neumann-Rechner</h3>
+        <p>Finde heraus, wie ein Computer Befehle ausführt, und schreibe ein Programm.</p>
+      </a>
+    </div>
   </main>
 
-  <footer class="footer">
-    <p>&copy; 2026 Martin-Andersen-Nexö-Gymnasium Dresden</p>
-  </footer>
-
-  <script src="assets/js/progress.js"></script>
+  <footer class="footer"><p>&copy; 2026 Martin-Andersen-Nexö-Gymnasium Dresden</p></footer>
+  <script src="assets/js/kurs.js"></script>
   <script src="assets/js/home.js"></script>
 </body>
 </html>

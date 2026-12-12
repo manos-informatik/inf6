@@ -1,358 +1,198 @@
-const imageUpload = document.getElementById('imageUpload');
-const imageUrl = document.getElementById('imageUrl');
-const loadUrlBtn = document.getElementById('loadUrlBtn');
-const widthRange = document.getElementById('widthRange');
-const brightnessRange = document.getElementById('brightnessRange');
-const contrastRange = document.getElementById('contrastRange');
-const charsetSelect = document.getElementById('charsetSelect');
-const invertToggle = document.getElementById('invertToggle');
-const widthValue = document.getElementById('widthValue');
-const brightnessValue = document.getElementById('brightnessValue');
-const contrastValue = document.getElementById('contrastValue');
-const sourcePreview = document.getElementById('sourcePreview');
-const previewFrame = document.getElementById('previewFrame');
-const previewPlaceholder = document.getElementById('previewPlaceholder');
-const asciiOutput = document.getElementById('asciiOutput');
-const statusBox = document.getElementById('statusBox');
-const imageMeta = document.getElementById('imageMeta');
-const copyBtn = document.getElementById('copyBtn');
-const downloadBtn = document.getElementById('downloadBtn');
-const canvas = document.getElementById('imageCanvas');
-const sampleButtons = Array.from(document.querySelectorAll('.sample-btn'));
+const byId = id => document.getElementById(id);
+const samples = [...document.querySelectorAll('.sample-btn')];
+const upload = byId('imageUpload');
+const linkDialog = byId('linkDialog');
+const sourceMessage = byId('sourceMessage');
+const statusBox = byId('statusBox');
+const output = byId('asciiOutput');
+const canvas = byId('imageCanvas');
+const context = canvas.getContext('2d', { willReadFrequently: true });
+const sets = { classic: ' .:-=+*#%@', blocks: ' ░▒▓█', binary: ' 01', dots: ' .,:;ox#@' };
+const controls = ['widthRange', 'brightnessRange', 'contrastRange', 'charsetSelect', 'invertToggle'].map(byId);
+const [width, brightness, contrast, charset, invert] = controls;
+const storageKey = 'inf6-ascii-kunst-v1';
+let sample = 0;
+let image = null;
+let request = 0;
+let linkRequest;
+const zoom = byId('zoomBtn');
 
-const ctx = canvas.getContext('2d', { willReadFrequently: true });
-const characterSets = {
-  classic: '@%#*+=-:. ',
-  blocks: '█▓▒░ ',
-  binary: '10 ',
-  dots: '@#xo;:,. '
-};
-
-const state = {
-  image: null,
-  imageLabel: '',
-  imageSourceUrl: '',
-  downloadUrl: '',
-  recoveringCanvasSource: false
-};
-
-const setStatus = (message, isError = false) => {
-  statusBox.textContent = message;
-  statusBox.classList.toggle('error', isError);
-};
-
-const updateControlLabels = () => {
-  widthValue.textContent = widthRange.value;
-  brightnessValue.textContent = brightnessRange.value;
-  contrastValue.textContent = `${contrastRange.value}%`;
-};
-
-const revokeDownloadUrl = () => {
-  if (!state.downloadUrl) {
-    return;
-  }
-
-  URL.revokeObjectURL(state.downloadUrl);
-  state.downloadUrl = '';
-};
-
-const isCanvasSafeSource = (source) => {
-  if (typeof source !== 'string') {
-    return false;
-  }
-
-  return source.startsWith('blob:') || source.startsWith('data:');
-};
-
-const fetchImageAsObjectUrl = async (source) => {
-  const response = await fetch(source);
-  const blob = await response.blob();
-  if (!response.ok && blob.size === 0) {
-    throw new Error('image-fetch-failed');
-  }
-
-  if (!blob.type.startsWith('image/')) {
-    throw new Error('not-image');
-  }
-
-  return URL.createObjectURL(blob);
-};
-
-const updateMeta = (width, height) => {
-  imageMeta.textContent = `${state.imageLabel || 'Bild'}: ${width} × ${height} Pixel`;
-};
-
-const setPreview = (image, label, sourceUrl = image.src) => {
-  state.image = image;
-  state.imageLabel = label;
-  state.imageSourceUrl = sourceUrl;
-  state.recoveringCanvasSource = false;
-  sourcePreview.src = image.src;
-  sourcePreview.hidden = false;
-  previewPlaceholder.hidden = true;
-  previewFrame.classList.remove('empty');
-  updateMeta(image.naturalWidth || image.width, image.naturalHeight || image.height);
-};
-
-const recoverCanvasSource = async () => {
-  if (!state.imageSourceUrl || isCanvasSafeSource(state.imageSourceUrl)) {
-    throw new Error('no-recoverable-source');
-  }
-
-  const objectUrl = await fetchImageAsObjectUrl(state.imageSourceUrl);
-
-  revokeDownloadUrl();
-  state.downloadUrl = objectUrl;
-  await applyLoadedImage(objectUrl, state.imageLabel, state.imageSourceUrl);
-};
-
-const adjustBrightnessContrast = (value, brightness, contrastMultiplier) => {
-  const brightened = value + brightness;
-  const contrasted = ((brightened - 128) * contrastMultiplier) + 128;
-  return Math.max(0, Math.min(255, contrasted));
-};
-
-const buildAsciiArt = () => {
-  if (!state.image) {
-    asciiOutput.textContent = 'Lade ein Bild hoch oder wähle ein Beispiel.';
-    copyBtn.disabled = true;
-    downloadBtn.disabled = true;
-    return;
-  }
-
-  const targetWidth = Number.parseInt(widthRange.value, 10);
-  const brightness = Number.parseInt(brightnessRange.value, 10);
-  const contrastMultiplier = Number.parseInt(contrastRange.value, 10) / 100;
-  const characters = characterSets[charsetSelect.value] || characterSets.classic;
-  const sourceWidth = state.image.naturalWidth || state.image.width;
-  const sourceHeight = state.image.naturalHeight || state.image.height;
-  const aspectRatio = sourceHeight / Math.max(sourceWidth, 1);
-  const targetHeight = Math.max(1, Math.round(targetWidth * aspectRatio * 0.55));
-
-  canvas.width = targetWidth;
-  canvas.height = targetHeight;
-
-  ctx.clearRect(0, 0, targetWidth, targetHeight);
-  ctx.drawImage(state.image, 0, 0, targetWidth, targetHeight);
-
-  let imageData;
-
-  try {
-    imageData = ctx.getImageData(0, 0, targetWidth, targetHeight).data;
-  } catch {
-    if (!state.recoveringCanvasSource && state.imageSourceUrl && !isCanvasSafeSource(state.imageSourceUrl)) {
-      state.recoveringCanvasSource = true;
-      setStatus('Bild wird für die ASCII-Ausgabe vorbereitet...', false);
-      void recoverCanvasSource().catch(() => {
-        state.recoveringCanvasSource = false;
-        setStatus('Der Bildlink erlaubt keine Pixel-Auswertung. Nutze in diesem Fall bitte den Upload oder ein anderes Bild.', true);
-        asciiOutput.textContent = 'Die ASCII-Ausgabe konnte für dieses Bild nicht erstellt werden.';
-        copyBtn.disabled = true;
-        downloadBtn.disabled = true;
-      });
-      return;
-    }
-
-    state.recoveringCanvasSource = false;
-    setStatus('Der Bildlink erlaubt keine Pixel-Auswertung. Nutze in diesem Fall bitte den Upload oder ein anderes Bild.', true);
-  asciiOutput.textContent = 'Die ASCII-Ausgabe konnte für dieses Bild nicht erstellt werden.';
-    copyBtn.disabled = true;
-    downloadBtn.disabled = true;
-    return;
-  }
-
-  const rows = [];
-
-  for (let y = 0; y < targetHeight; y += 1) {
-    let row = '';
-
-    for (let x = 0; x < targetWidth; x += 1) {
-      const index = (y * targetWidth + x) * 4;
-      const red = imageData[index];
-      const green = imageData[index + 1];
-      const blue = imageData[index + 2];
-      const alpha = imageData[index + 3];
-
-      if (alpha < 32) {
-        row += ' ';
-        continue;
-      }
-
-      const grayscale = (0.299 * red) + (0.587 * green) + (0.114 * blue);
-      let adjusted = adjustBrightnessContrast(grayscale, brightness, contrastMultiplier);
-
-      if (invertToggle.checked) {
-        adjusted = 255 - adjusted;
-      }
-
-      const normalized = adjusted / 255;
-      const charIndex = Math.min(
-        characters.length - 1,
-        Math.floor(normalized * (characters.length - 1))
-      );
-
-      row += characters.charAt(charIndex);
-    }
-
-    rows.push(row);
-  }
-
-  asciiOutput.textContent = rows.join('\n');
-  state.recoveringCanvasSource = false;
-  setStatus(`ASCII-Kunst erstellt: ${targetWidth} × ${targetHeight} Zeichen.`, false);
-  copyBtn.disabled = false;
-  downloadBtn.disabled = false;
-};
-
-const loadImageElement = (source, label) => new Promise((resolve, reject) => {
-  const image = new Image();
-
-  image.decoding = 'async';
-  image.onload = () => resolve({ image, label });
-  image.onerror = () => reject(new Error('image-load-failed'));
-  image.src = source;
-});
-
-const applyLoadedImage = async (source, label, sourceUrl = source) => {
-  const { image } = await loadImageElement(source, label);
-  setPreview(image, label, sourceUrl);
-  buildAsciiArt();
-};
-
-const handleFileUpload = async (event) => {
-  const file = event.target.files?.[0];
-  if (!file) {
-    return;
-  }
-
-  if (!file.type.startsWith('image/')) {
-    setStatus('Bitte lade eine Bilddatei hoch.', true);
-    return;
-  }
-
-  revokeDownloadUrl();
-  const objectUrl = URL.createObjectURL(file);
-
-  try {
-    await applyLoadedImage(objectUrl, file.name, objectUrl);
-    state.downloadUrl = objectUrl;
-    setStatus(`Bild geladen: ${file.name}`, false);
-  } catch {
-    URL.revokeObjectURL(objectUrl);
-    setStatus('Das hochgeladene Bild konnte nicht gelesen werden.', true);
-  }
-};
-
-const loadImageFromUrl = async () => {
-  const url = imageUrl.value.trim();
-  if (!url) {
-    setStatus('Bitte gib zuerst einen Bildlink ein.', true);
-    return;
-  }
-
-  revokeDownloadUrl();
-  setStatus('Bildlink wird geladen...', false);
-  let objectUrl = '';
-
-  try {
-    const response = await fetch(url, { mode: 'cors' });
-    if (!response.ok) {
-      throw new Error('fetch-failed');
-    }
-
-    const blob = await response.blob();
-    if (!blob.type.startsWith('image/')) {
-      throw new Error('not-image');
-    }
-
-    objectUrl = URL.createObjectURL(blob);
-    await applyLoadedImage(objectUrl, 'Bildlink', objectUrl);
-    state.downloadUrl = objectUrl;
-    setStatus('Bildlink erfolgreich geladen.', false);
-  } catch {
-    if (objectUrl) {
-      URL.revokeObjectURL(objectUrl);
-    }
-    setStatus('Der Bildlink konnte nicht geladen werden. Prüfe den Link oder nutze stattdessen den Upload.', true);
-  }
-};
-
-const copyAsciiOutput = async () => {
-  try {
-    await navigator.clipboard.writeText(asciiOutput.textContent);
-    setStatus('ASCII-Ausgabe wurde in die Zwischenablage kopiert.', false);
-  } catch {
-    setStatus('Kopieren wurde vom Browser blockiert.', true);
-  }
-};
-
-const downloadAsciiOutput = () => {
-  const content = asciiOutput.textContent;
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-
-  link.href = url;
-  link.download = 'ascii-kunst.txt';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-
-  setStatus('ASCII-Ausgabe wurde als TXT-Datei gespeichert.', false);
-};
-
-imageUpload.addEventListener('change', handleFileUpload);
-loadUrlBtn.addEventListener('click', loadImageFromUrl);
-imageUrl.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') {
-    event.preventDefault();
-    loadImageFromUrl();
-  }
-});
-
-[widthRange, brightnessRange, contrastRange, charsetSelect, invertToggle].forEach((element) => {
-  element.addEventListener('input', () => {
-    updateControlLabels();
-    buildAsciiArt();
+function persist() {
+  // Eigene Bilder und URLs bleiben nur bis zum Verlassen der Seite im Speicher.
+  Kurs.save(storageKey, {
+    sample, width: width.valueAsNumber, brightness: brightness.valueAsNumber,
+    contrast: contrast.valueAsNumber, charset: charset.value, invert: invert.checked
   });
-});
+}
 
-sampleButtons.forEach((button) => {
-  button.addEventListener('click', async () => {
-    revokeDownloadUrl();
-    const sampleSource = button.dataset.sampleSrc;
-    const label = button.textContent.trim();
-    let loadedSource = sampleSource;
-    let isObjectUrl = false;
+function fitOutput() {
+  if (!image) return;
+  const size = Math.min(output.clientWidth / (.601 * canvas.width), output.clientHeight / (1.1 * canvas.height));
+  const enlarged = zoom.getAttribute('aria-pressed') === 'true';
+  output.style.fontSize = (enlarged ? Math.max(14, size * 1.8) : Math.max(3, size - .06)) + 'px';
+  output.scrollLeft = (output.scrollWidth - output.clientWidth) / 2;
+  output.scrollTop = (output.scrollHeight - output.clientHeight) / 2;
+}
 
+function render() {
+  byId('widthValue').textContent = width.value + ' Zeichen';
+  byId('brightnessValue').textContent = brightness.value;
+  byId('contrastValue').textContent = contrast.value + ' %';
+  Kurs.feedback(statusBox, '');
+  if (!image) return;
+  const chars = sets[charset.value];
+  const cols = width.valueAsNumber;
+  // Ein Zeichen ist ungefähr 0,55-mal so breit wie hoch.
+  const rows = Math.min(2048, Math.max(1, Math.round(cols * image.naturalHeight / image.naturalWidth * .55)));
+  canvas.width = cols;
+  canvas.height = rows;
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(image, 0, 0, cols, rows);
+  const pixels = context.getImageData(0, 0, cols, rows).data;
+  const lines = [];
+  const offset = brightness.valueAsNumber;
+  const factor = contrast.valueAsNumber / 100;
+  for (let y = 0; y < rows; y++) {
+    let line = '';
+    for (let x = 0; x < cols; x++) {
+      const i = 4 * (y * cols + x);
+      const gray = .299 * pixels[i] + .587 * pixels[i + 1] + .114 * pixels[i + 2];
+      const light = Math.max(0, Math.min(255, (gray - 128) * factor + 128 + offset));
+      const density = (invert.checked ? 255 - light : light) * pixels[i + 3] / 65025;
+      line += chars[Math.round(density * (chars.length - 1))];
+    }
+    lines.push(line);
+  }
+  output.textContent = lines.join('\n');
+  byId('size').textContent = cols + ' × ' + rows + ' Zeichen';
+  zoom.disabled = byId('copyBtn').disabled = byId('downloadBtn').disabled = false;
+  fitOutput();
+}
+
+async function loadPicture(source, label, index = -1, signal) {
+  const id = ++request;
+  const next = new Image();
+  const url = typeof source === 'string' ? source : URL.createObjectURL(source);
+  next.src = url;
+  try {
+    await next.decode();
+    if (id !== request || signal?.aborted) return;
+    if (!next.naturalWidth || !next.naturalHeight) throw new Error();
+    const previous = image;
+    image = next;
     try {
-      try {
-        loadedSource = await fetchImageAsObjectUrl(sampleSource);
-        isObjectUrl = true;
-      } catch {
-        loadedSource = sampleSource;
-      }
-
-      await applyLoadedImage(loadedSource, label, sampleSource);
-      if (isObjectUrl) {
-        state.downloadUrl = loadedSource;
-      }
-      setStatus(`Beispiel geladen: ${label}`, false);
-    } catch {
-      if (isObjectUrl) {
-        URL.revokeObjectURL(loadedSource);
-      }
-      setStatus('Das Beispielbild konnte nicht geladen werden.', true);
+      render();
+    } catch (error) {
+      image = previous;
+      render();
+      throw error;
     }
-  });
+    if (previous?.src.startsWith('blob:')) URL.revokeObjectURL(previous.src);
+    byId('sourcePreview').src = url;
+    byId('sourcePreview').hidden = false;
+    byId('imageMeta').textContent = label + ' · ' + next.naturalWidth + ' × ' + next.naturalHeight + ' Pixel';
+    samples.forEach((button, i) => button.setAttribute('aria-pressed', i === index));
+    if (index >= 0) sample = index;
+    Kurs.feedback(sourceMessage, '');
+    persist();
+  } finally {
+    if (image !== next && url.startsWith('blob:')) URL.revokeObjectURL(url);
+  }
+}
+
+function showSample(index) {
+  const button = samples[index];
+  loadPicture(button.querySelector('img').src, button.title, index)
+    .catch(() => Kurs.feedback(sourceMessage, 'Das Beispiel lässt sich hier nicht öffnen. Wähle eine Bilddatei.', 'error'));
+}
+samples.forEach((button, index) => button.addEventListener('click', () => showSample(index)));
+
+byId('fileBtn').addEventListener('click', () => upload.click());
+upload.addEventListener('change', () => {
+  const file = upload.files[0];
+  if (!file) return;
+  upload.value = '';
+  loadPicture(file, file.name)
+    .catch(() => Kurs.feedback(sourceMessage, 'Wähle eine lesbare Bilddatei, zum Beispiel ein JPG oder PNG.', 'error'));
 });
 
-copyBtn.addEventListener('click', copyAsciiOutput);
-downloadBtn.addEventListener('click', downloadAsciiOutput);
-
-window.addEventListener('beforeunload', () => {
-  revokeDownloadUrl();
+linkDialog.addEventListener('close', () => {
+  linkRequest?.abort();
+  Kurs.feedback(byId('linkError'), '');
+});
+byId('urlForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const url = byId('imageUrl').value.trim();
+  const message = byId('linkError');
+  if (!URL.canParse(url) || new URL(url).protocol !== 'https:') {
+    Kurs.feedback(message, 'Gib einen vollständigen Bildlink mit https:// ein.', 'error');
+    return;
+  }
+  linkRequest = new AbortController();
+  const { signal } = linkRequest;
+  byId('loadUrlBtn').disabled = true;
+  Kurs.feedback(message, 'Bild wird geladen …');
+  try {
+    const response = await fetch(url, { signal, referrerPolicy: 'no-referrer', credentials: 'omit' });
+    if (!response.ok) throw new Error();
+    const file = await response.blob();
+    if (signal.aborted) return;
+    await loadPicture(file, 'Bildlink', -1, signal);
+    if (!signal.aborted) linkDialog.close();
+  } catch {
+    if (!signal.aborted) Kurs.feedback(message, 'Dieser Link funktioniert hier nicht. Speichere das Bild und wähle die Datei aus.', 'error');
+  } finally {
+    if (linkRequest.signal === signal) byId('loadUrlBtn').disabled = false;
+  }
 });
 
-updateControlLabels();
+controls.forEach(control => control.addEventListener('input', () => { render(); persist(); }));
+byId('resetBtn').addEventListener('click', () => {
+  [width, brightness, contrast].forEach(input => { input.value = input.defaultValue; });
+  charset.selectedIndex = 0;
+  invert.checked = false;
+  render();
+  persist();
+});
+
+zoom.addEventListener('click', () => {
+  const enlarge = zoom.getAttribute('aria-pressed') !== 'true';
+  zoom.setAttribute('aria-pressed', enlarge);
+  zoom.textContent = enlarge ? 'Einpassen' : 'Vergrößern';
+  fitOutput();
+});
+
+byId('copyBtn').addEventListener('click', async () => {
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(output.textContent);
+    copied = true;
+  } catch {
+    const field = document.createElement('textarea');
+    field.value = output.textContent;
+    document.body.append(field);
+    field.select();
+    try { copied = document.execCommand('copy'); } catch { /* Browser blockiert Kopieren. */ }
+    field.remove();
+    byId('copyBtn').focus({ preventScroll: true });
+  }
+  Kurs.feedback(statusBox, copied ? 'Dein Zeichenbild wurde kopiert.' : 'Kopieren ist gesperrt. Speichere die Textdatei.', copied ? 'success' : 'error');
+});
+byId('downloadBtn').addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([output.textContent], { type: 'text/plain;charset=utf-8' }));
+  link.download = 'ascii-kunst.txt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  Kurs.feedback(statusBox, 'Der Download wurde gestartet.', 'success');
+});
+
+const saved = Kurs.read(storageKey);
+for (const [control, value] of [[width,saved.width], [brightness,saved.brightness], [contrast,saved.contrast]]) {
+  if (Number.isFinite(value)) control.value = value;
+}
+if (Object.hasOwn(sets, saved.charset)) charset.value = saved.charset;
+invert.checked = saved.invert === true;
+new ResizeObserver(fitOutput).observe(output);
+render();
+showSample(Number.isInteger(saved.sample) && samples[saved.sample] ? saved.sample : 0);

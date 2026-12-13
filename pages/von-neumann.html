@@ -3,227 +3,138 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Von-Neumann-Rechner</title>
+  <title>Wie rechnet ein Von-Neumann-Rechner?</title>
   <link rel="icon" type="image/png" href="../assets/images/favicon.png">
   <link rel="stylesheet" href="../assets/css/main.css">
   <link rel="stylesheet" href="../assets/css/kurs.css">
   <link rel="stylesheet" href="../assets/css/von-neumann.css">
 </head>
 <body data-page-key="von-neumann">
+  <svg width="0" height="0" class="icons" aria-hidden="true">
+    <defs>
+      <symbol id="ball" viewBox="0 0 44 44">
+        <circle cx="22" cy="22" r="20" fill="#fbbf24"/>
+        <path d="M6 32Q28 39 40 14A20 20 0 0 1 6 32" fill="#e58c28"/>
+        <g transform="rotate(-32 22 22)" stroke="#422b18" stroke-width="2.2" fill="none">
+          <circle cx="22" cy="22" r="20"/><path d="M2 22h40M22 2v40M9 7Q28 22 9 37M35 7Q16 22 35 37"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
   <header class="hero">
     <nav class="crumbs" aria-label="Kursnavigation">
       <a href="../index.html"><span aria-hidden="true">←</span> Alle Themen</a>
-      <a class="jump" href="#simulator">Zum Simulator ↓</a>
     </nav>
     <div class="hero-inner">
       <div>
-        <p class="eyebrow">TC · Klasse 6</p>
+        <p class="eyebrow">TC · Klasse 6 · Informatik</p>
         <h1>Von-Neumann-Rechner</h1>
       </div>
       <div class="mascot-wrap" aria-hidden="true">
-        <span class="speech">Wo steckt der Befehl?</span>
+        <span class="speech">Wie wird aus Treffern ein Punktestand?</span>
         <img class="mascot" src="../assets/images/byte/Byte_Thinking.png" alt="">
       </div>
     </div>
   </header>
 
   <main class="container">
-    <details class="task" id="task2-card" open>
-      <summary><span class="station-label">Aufgabe 2</span><span>Funktionen zuordnen</span></summary>
-      <div class="task-body">
-        <p class="lead">Wähle eine Komponente und dann ihre Funktion. Klicke auf eine Zuordnung, um sie zu lösen.</p>
-        <div class="matching-layout">
-          <div>
-            <h3>Komponenten</h3>
-            <div class="choice-list" id="componentBank"></div>
-          </div>
-          <div>
-            <h3>Funktionen</h3>
-            <div class="target-list" id="functionTargets"></div>
-          </div>
+    <nav class="steps" aria-label="Lernschritte">
+      <button data-stage="-1">Übersicht</button>
+      <button data-stage="0"><b>1</b> Einlesen</button>
+      <button data-stage="1"><b>2</b> Rechnen</button>
+      <button data-stage="2"><b>3</b> Steuern</button>
+      <button data-stage="3"><b>4</b> Sichern</button>
+      <button data-stage="4"><b>5</b> Programmieren</button>
+      <button data-stage="5">Weitere Aufgaben</button>
+    </nav>
+    <section id="practice" class="panel" aria-labelledby="practice-title" hidden>
+      <h2 id="practice-title" tabindex="-1">Weitere Aufgaben</h2>
+      <p class="lead">Wähle eine Aufgabe. Für jede Aufgabe bleibt dein Programm erhalten.</p>
+      <div id="choices"></div>
+    </section>
+    <div class="workspace" id="workspace">
+      <section class="panel lesson" aria-labelledby="question">
+        <button class="btn ghost" id="back-to-list" hidden>← Alle Aufgaben</button>
+        <p class="eyebrow" id="chapter"></p>
+        <h2 tabindex="-1" id="question"></h2>
+        <p id="context" class="lead"></p>
+        <div id="hits" role="img" aria-label="Drei Treffer">
+          <svg aria-hidden="true"><use href="#ball"/></svg>
+          <svg aria-hidden="true"><use href="#ball"/></svg>
+          <svg aria-hidden="true"><use href="#ball"/></svg>
         </div>
-        <div class="action-row">
-          <button class="btn" id="task2Check">Prüfen</button>
-          <button class="btn ghost" id="task2Reset">Neu versuchen</button>
+        <div id="activity"></div>
+        <div id="summary" aria-hidden="true"></div>
+        <div id="feedback" aria-live="polite" class="feedback-box"></div>
+        <div id="record"><b id="sheet-number"></b><span id="sheet"></span></div>
+        <div class="action-row" id="advance">
+          <button class="btn ghost" id="again">Noch einmal</button>
+          <button class="btn" id="next">Weiter →</button>
         </div>
-        <div class="feedback-box" id="task2Feedback" aria-live="polite"></div>
-      </div>
-    </details>
+      </section>
 
-    <details class="task" id="task3-card">
-      <summary><span class="station-label">Aufgabe 3</span><span>Vorteile ergänzen</span></summary>
-      <div class="task-body">
-        <p class="lead">Wähle für jede Lücke ein passendes Wort.</p>
-        <div class="cloze-text" id="clozeText"></div>
-        <div class="action-row">
-          <button class="btn" id="task3Check">Prüfen</button>
-          <button class="btn ghost" id="task3Reveal">Lösung anzeigen</button>
-          <button class="btn ghost" id="task3Reset">Neu versuchen</button>
-        </div>
-        <div class="feedback-box" id="task3Feedback" aria-live="polite"></div>
-      </div>
-    </details>
-
-    <details class="task" id="task4-card">
-      <summary><span class="station-label">Aufgabe 4</span><span>Bus und Flaschenhals</span></summary>
-      <div class="task-body">
-        <p class="lead">Vergleiche, wie viele Takte ein Bus und vier parallele Busse brauchen. Im Modell überträgt jeder Bus pro Takt ein Paket.</p>
-        <div class="bottleneck-lab" id="bottleneckLab">
-          <div class="bottleneck-controls">
-            <label class="range-control" for="algorithmSlider">
-              <span>Pakete mit Daten oder Befehlen</span>
-              <strong id="algorithmCountLabel">12</strong>
-            </label>
-            <input id="algorithmSlider" type="range" min="4" max="24" value="12" />
-          </div>
-
-          <div class="action-row bottleneck-actions">
-            <button class="btn" id="bottleneckStartBtn" type="button">Simulation starten</button>
-            <button class="btn ghost" id="bottleneckStopBtn" type="button">Stopp</button>
-            <button class="btn ghost" id="bottleneckResetBtn" type="button">Zurücksetzen</button>
-          </div>
-
-          <div class="compare-machines" aria-label="Vergleich der Übertragungswege">
-            <section class="machine-card von-neumann-machine">
-              <div class="machine-card-head">
-                <div>
-                  <h3>Von-Neumann-Rechner</h3>
-                  <p>1 gemeinsamer Bus für Daten und Befehle</p>
-                </div>
-                <strong id="vnTime">0 Takte</strong>
-              </div>
-              <div class="machine-bus one-bus" aria-hidden="true">
-                <span>Start</span>
-                <div class="bus-lane active-lane"></div>
-                <span>Ziel</span>
-              </div>
-              <div class="algorithm-queue" id="vnQueue" aria-label="Fortschritt mit einem Bus"></div>
-              <div class="machine-progress">
-                <span id="vnProgressText">0 von 12</span>
-                <div><span id="vnProgressBar"></span></div>
-              </div>
-            </section>
-
-            <section class="machine-card modern-machine">
-              <div class="machine-card-head">
-                <div>
-                  <h3>Vergleichsmodell</h3>
-                  <p>4 Busse können parallel arbeiten</p>
-                </div>
-                <strong id="modernTime">0 Takte</strong>
-              </div>
-              <div class="machine-bus multi-bus" aria-hidden="true">
-                <span>Start</span>
-                <div>
-                  <i class="bus-lane active-lane"></i>
-                  <i class="bus-lane active-lane"></i>
-                  <i class="bus-lane active-lane"></i>
-                  <i class="bus-lane active-lane"></i>
-                </div>
-                <span>Ziel</span>
-              </div>
-              <div class="algorithm-queue" id="modernQueue" aria-label="Fortschritt mit vier Bussen"></div>
-              <div class="machine-progress">
-                <span id="modernProgressText">0 von 12</span>
-                <div><span id="modernProgressBar"></span></div>
-              </div>
-            </section>
-          </div>
-        </div>
-        <div class="feedback-box" id="task4Feedback" aria-live="polite"></div>
-      </div>
-    </details>
-
-    <details class="task" id="simulator">
-      <summary><span class="station-label">Simulation</span><span>Ein Programm ausführen</span></summary>
-      <div class="task-body">
-        <p class="lead">Lade das Beispiel für den Durchschnitt oder schreibe dein eigenes Programm. Starte mit „Einzelschritt“.</p>
-        <div class="active-task-box" id="activeTaskBox" hidden></div>
-        <div class="simulator-grid">
-          <section class="program-panel" aria-label="Programm">
-            <div class="action-row">
-              <button class="btn ghost" id="loadExampleBtn">Beispiel laden</button>
-              <button class="btn ghost" id="draftBtn" hidden>Zum Entwurf</button>
-              <button class="btn ghost" data-dialog="commandGlossaryModal" id="openCommandGlossary">Befehle</button>
-            </div>
-            <label for="programEditor">Programm</label>
-            <textarea id="programEditor" placeholder="Ein Befehl pro Zeile" spellcheck="false" rows="8"></textarea>
-            <div class="action-row sim-controls">
-              <button class="btn" id="stepBtn">Einzelschritt</button>
-              <button class="btn ghost" id="runBtn">▶ Auto</button>
-              <button class="btn ghost" id="stopBtn" hidden>Ⅱ Pause</button>
-              <button class="btn ghost" id="resetSimBtn">↺ Anfang</button>
-            </div>
-            <div id="inputPanel" hidden>
-              <label id="inputHint" for="inputQueue">Eingabe</label>
-              <div class="input-row">
-                <input id="inputQueue" type="number" step="any" inputmode="decimal">
-                <button class="btn" id="submitInputBtn">Übernehmen</button>
-              </div>
-            </div>
-            <div class="feedback-box" id="simFeedback" aria-live="polite"></div>
-            <div class="program-lines" id="programLines" aria-label="Programmschritte" tabindex="0"></div>
-          </section>
-
-          <section class="sim-board" id="simBoard" aria-label="Von-Neumann-Simulationsbrett">
-            <div class="bus-packet" id="busPacket">Bus</div>
-            <div class="main-bus" aria-hidden="true">
-              <span class="bus-connector memory-connector"></span>
-              <span class="bus-connector control-connector"></span>
-              <span class="bus-connector alu-connector"></span>
-              <span class="bus-connector io-connector"></span>
-            </div>
-            <article class="sim-unit memory-unit" data-unit="memory">
+      <section class="panel model" aria-label="Vereinfachter Von-Neumann-Rechner">
+        <div class="model-head"><h2>Dein Rechner</h2><button class="btn ghost" data-dialog="help">Hilfe</button></div>
+        <div class="board">
+          <svg class="wiring" aria-hidden="true"><path id="wires"/><path id="flow"/></svg>
+          <div class="processing">
+            <section id="memory" class="unit">
               <h3>Speicherwerk</h3>
-              <div class="memory-grid" id="memoryCells"></div>
-            </article>
-
-            <article class="sim-unit control-unit" data-unit="control">
-              <h3>Steuerwerk</h3>
-              <dl class="register-list">
-                <div><dt>Befehlszähler</dt><dd id="pcValue">0</dd></div>
-                <div><dt>Befehlsregister</dt><dd id="irValue">-</dd></div>
-              </dl>
-            </article>
-
-            <article class="sim-unit alu-unit" data-unit="alu">
-              <h3>Rechenwerk</h3>
-              <dl class="register-list">
-                <div><dt>Akku</dt><dd id="accValue">0</dd></div>
-                <div><dt>ALU</dt><dd id="aluValue">wartet</dd></div>
-              </dl>
-            </article>
-
-            <article class="sim-unit io-unit" data-unit="io">
-              <h3>Ein-/Ausgabe</h3>
-              <dl class="register-list">
-                <div><dt>Eingabe</dt><dd id="ioInputValue">bereit</dd></div>
-                <div><dt>Ausgabe</dt><dd id="ioOutputValue">-</dd></div>
-              </dl>
-            </article>
-
-            <div class="bus-label" id="currentBusText">Der Bus wartet auf den nächsten Schritt.</div>
+              <div id="cells"></div>
+              <div id="program-area">
+                <p class="caption" id="program-title">Programm</p>
+                <ol id="program" aria-labelledby="program-title"></ol>
+              </div>
+            </section>
+            <div class="processor">
+              <section id="control" class="unit">
+                <h3>Steuerwerk</h3>
+                <dl>
+                  <div><dt>Befehlszähler</dt><dd id="line"></dd></div>
+                  <div><dt>Befehlsregister</dt><dd id="command"></dd></div>
+                </dl>
+              </section>
+              <section id="alu" class="unit">
+                <h3>Rechenwerk</h3>
+                <dl>
+                  <div><dt>Akku</dt><dd id="acc"></dd></div>
+                  <div><dt>ALU</dt><dd id="operation"></dd></div>
+                </dl>
+              </section>
+            </div>
+          </div>
+          <div id="bus"><span>Bus</span></div>
+          <section class="unit" id="io">
+            <h3>Ein-/Ausgabe</h3>
+            <dl>
+              <div id="entry"><dt>Eingabe</dt><dd id="incoming"></dd></div>
+              <div id="display"><dt>Ausgabe</dt><dd id="out"></dd></div>
+            </dl>
           </section>
         </div>
-
-        <section class="task-panel" aria-label="Zusatzaufgaben">
-          <h3>Programmieraufgaben</h3>
-          <p class="lead">Wähle eine Aufgabe. Dein Programm bleibt für jede Aufgabe erhalten.</p>
-          <div class="extension-list" id="extensionTasks"></div>
-        </section>
-      </div>
-    </details>
+        <p id="trace" role="status"></p>
+      </section>
+    </div>
+    <div class="restart"><button class="btn ghost" data-dialog="reset">Alle Schritte zurücksetzen</button></div>
+    <noscript>Aktiviere JavaScript, um den Modellrechner auszuprobieren.</noscript>
   </main>
-
-  <dialog id="commandGlossaryModal" aria-labelledby="commandGlossaryTitle">
-    <h2 id="commandGlossaryTitle">Befehle für die Simulation</h2>
-    <p>Nutze die Speicherzellen a bis h. Der Akku ist der Zwischenspeicher im Rechenwerk.</p>
-    <div id="commandGlossaryList"></div>
-    <div class="action-row"><button class="btn" data-close>Schließen</button></div>
+  <dialog id="help" aria-labelledby="help-title">
+    <h2 id="help-title">Was macht welches Werk?</h2>
+    <dl id="glossary"></dl>
+    <div class="action-row"><button data-close class="btn">Zurück</button></div>
   </dialog>
-
+  <dialog id="reset" aria-labelledby="reset-title">
+    <h2 id="reset-title">Neu beginnen?</h2>
+    <p>Alle Fortschritte und deine Programme auf diesem Gerät werden gelöscht.</p>
+    <div class="action-row">
+      <button class="btn ghost" data-close>Abbrechen</button>
+      <button class="btn" id="confirm">Neu beginnen</button>
+    </div>
+  </dialog>
   <footer class="footer"><p>&copy; 2026 Martin-Andersen-Nexö-Gymnasium Dresden</p></footer>
   <script src="../assets/js/kurs.js"></script>
+  <script src="../assets/js/von-neumann-rechner.js"></script>
+  <script src="../assets/js/von-neumann-aufgaben.js"></script>
   <script src="../assets/js/von-neumann.js"></script>
 </body>
 </html>

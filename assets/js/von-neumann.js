@@ -1,1286 +1,532 @@
-class VonNeumannTrainer {
-  constructor() {
-    this.storageKey = 'tc6-von-neumann-state-v1';
-    this.defaultProgram = `in a
-in b
-ld a
-add b
-div 2
-st e
-out e
-end`;
+'use strict';
 
-    this.components = [
-      { id: 'memory', label: 'Speicherwerk' },
-      { id: 'control', label: 'Steuerwerk' },
-      { id: 'alu', label: 'Rechenwerk' },
-      { id: 'io', label: 'Ein-/Ausgabewerk' },
-      { id: 'bus', label: 'Bus-System' }
-    ];
-    this.componentOrder = ['alu', 'bus', 'memory', 'io', 'control'];
+// Alle Aufgaben benutzen dieselbe Maschine. Ein leerer Platz ist keine Null.
+const commands = {
+  a:   { name: 'Lade A', meaning: 'Kopiere A ins Rechenwerk.' },
+  b:   { name: 'Lade B', meaning: 'Kopiere B ins Rechenwerk.' },
+  x2:  { name: 'Mal 2', meaning: 'Verdopple die Arbeitszahl.' },
+  x3:  { name: 'Mal 3', meaning: 'Verdreifache die Arbeitszahl.' },
+  put: { name: 'Speichere C', meaning: 'Kopiere die Arbeitszahl in Fach C.' },
+  add: { name: 'Addiere C', meaning: 'Zähle den Wert von C zur Arbeitszahl dazu.' },
+  out: { name: 'Ausgeben', meaning: 'Zeige die Arbeitszahl auf der Anzeigetafel.' }
+};
+const keys = Object.keys(commands);
+const goals = [3, 4, 7, 6];
+const tests = [[3, 1], [0, 4], [5, 0], [2, 3]];
+const basketball = {
+  labels: ['Anzahl der Zweier', 'Anzahl der Dreier'],
+  example: '4 Zweier und 2 Dreier ergeben <strong>4 × 2 + 2 × 3 = 14 Punkte</strong>. Die Reihenfolge der Treffer spielt keine Rolle.',
+  tip: 'Jeder Zweier zählt 2 Punkte, jeder Dreier 3. Berechne die Punkte für eine Gruppe und sichere sie in C. Wie kannst du die Punkte der anderen Gruppe dazuzählen?',
+  trial: [4, 2],
+  total: (a, b) => 2 * a + 3 * b
+};
 
-    this.functions = [
-      { id: 'stores', expected: 'memory', text: 'Speichert Daten und Programme gemeinsam.' },
-      { id: 'fetches', expected: 'control', text: 'Holt Befehle und steuert ihre Ausführung.' },
-      { id: 'calculates', expected: 'alu', text: 'Führt Berechnungen und logische Operationen aus.' },
-      { id: 'inputoutput', expected: 'io', text: 'Nimmt Eingaben an und gibt Ergebnisse aus.' },
-      { id: 'connects', expected: 'bus', text: 'Überträgt Daten und Befehle zwischen den Bauteilen.' }
-    ];
-    this.functionOrder = ['inputoutput', 'connects', 'calculates', 'stores', 'fetches'];
+const task = () => basketball;
+const draft = () => state.main;
+const shown = n => n ?? '–';
+const $ = id => document.getElementById(id);
+const storageKey = 'inf6-von-neumann-punkte-v2';
 
-    this.clozeItems = [
-      { id: 'simple', answer: 'einfacher' },
-      { id: 'flexible', answer: 'flexibler' },
-      { id: 'program', answer: 'Programm' },
-      { id: 'same', answer: 'gleichen' },
-      { id: 'storage', answer: 'Speicherung' },
-      { id: 'data', answer: 'Daten' }
-    ];
+const instructions = {a:'ld a', b:'ld b', x2:'mul 2', x3:'mul 3', put:'st c', add:'add c', out:'out akku'};
+function run(program,a,b,steps = program.length, fetched = false) {
+  const code = Machine.parse(program.map(key => instructions[key]).join('\n'));
+  code.forEach((op,i) => op.raw = commands[program[i]].name);
+  const m = Machine.run(code,{initial:{a,b}, phases:steps * 2 + Number(fetched)});
+  m.writes = m.output.length;
+  m.out = m.output.at(-1);
+  return m;
+}
 
-    this.words = ['einfacher', 'flexibler', 'Programm', 'gleichen', 'Speicherung', 'Daten'];
+const lessons = [
+  ['Wo bleibt die Zahl?', 'Beim Basketball hat dein Team dreimal getroffen. Gib die Anzahl der Treffer ein.'],
+  ['Wer macht daraus Punkte?', 'Jeder Treffer zählt zwei Punkte. Die 3 liegt schon in Fach A. Führe die Befehle selbst aus.'],
+  ['Wer holt den nächsten Befehl?', 'Diesmal sind es vier Treffer. Im Speicher liegt jetzt auch ein Programm. Das Steuerwerk holt immer einen Befehl und lässt ihn ausführen.'],
+  ['Wie rettest du die 6?', 'Drei Treffer zählen je zwei Punkte. Dazu kommen fünf Bonuspunkte in B. Im Akku ist nur Platz für eine Arbeitszahl.'],
+  ['Wie viele Punkte hat dein Team?', 'Das Spiel ist vorbei. Die Zweier und Dreier wurden schon getrennt gezählt. Berechne die Punkte für beide Gruppen und gib die Summe einmal aus.']
+];
+const glossary = [
+  [0, 'Eingabewerk', 'Nimmt Daten an, zum Beispiel die Zahl, die du eintippst.'],
+  [0, 'Speicherwerk', 'Speichert Daten und die Befehle des Programms. Die Buchstaben bezeichnen hier die Fächer für Zahlen.'],
+  [0, 'Ausgabewerk', 'Gibt ein Ergebnis nach außen weiter, zum Beispiel an eine Anzeigetafel.'],
+  [1, 'Rechenwerk', 'Im Rechenwerk arbeiten der Akku und die ALU zusammen.'],
+  [1, 'Akku (Akkumulator)', 'Ein kleiner Speicher im Rechenwerk. Er merkt sich die Arbeitszahl, bis du sie durch einen neuen Wert ersetzt.'],
+  [1, 'ALU (arithmetisch-logische Einheit)', 'Die ALU rechnet und vergleicht Zahlen. In diesem Modell schreibt sie das Ergebnis einer Rechnung in den Akku.'],
+  [2, 'Befehlszähler', 'Zeigt die Nummer des nächsten Befehls. Bei „end“ bleibt der Zähler stehen. Ein Strich bedeutet, dass es keine nächste Zeile gibt.'],
+  [2, 'Befehlsregister', 'Zeigt den zuletzt geholten Befehl. Er bleibt hier stehen, während der Rechner ihn ausführt.'],
+  [2, 'Speicherfächer', 'Hier heißen die Plätze für Zahlen a bis h. Programm und Daten stehen im selben Speicher. Ein Strich kennzeichnet ein leeres Fach.'],
+  [2, 'Steuerwerk', 'Holt den nächsten Befehl aus dem Speicher, entschlüsselt ihn und steuert die Ausführung.'],
+  [2, 'Bus', 'Verbindet die Werke. Über diese Leitungen gelangen Befehle und Daten von einem Werk zum anderen.'],
+  [2, 'Von-Neumann-Rechner', 'Programm und Daten liegen im selben Speicherwerk. Mit einem anderen Programm kann derselbe Rechner eine andere Aufgabe lösen.']
+];
+const bounded = (n, max) => Number.isInteger(n) && n >= 0 && n <= max ? n : 0;
+const inputValue = value => typeof value === 'string' && /^\d$/.test(value) ? value : '';
 
-    this.extensionTasks = [
-      {
-        id: 'double',
-        level: 'Leicht',
-        title: 'Verdoppler',
-        text: 'Lies eine Zahl ein, verdopple sie und gib sie aus.',
-        test: 'Teste mit Eingabe 7. Erwartete Ausgabe: 14.',
-        expectedOutput: [14]
-      },
-      {
-        id: 'average',
-        level: 'Leicht',
-        title: 'Durchschnitt von zwei Zahlen',
-        text: 'Lies zwei Zahlen ein und gib ihren Durchschnitt aus.',
-        test: 'Teste mit Eingaben 8 und 12. Erwartete Ausgabe: 10.',
-        expectedOutput: [10]
-      },
-      {
-        id: 'sum3',
-        level: 'Mittel',
-        title: 'Summe aus drei Zahlen',
-        text: 'Lies drei Zahlen ein und gib ihre Summe aus.',
-        test: 'Teste mit Eingaben 3, 4 und 5. Erwartete Ausgabe: 12.',
-        expectedOutput: [12]
-      },
-      {
-        id: 'diff2',
-        level: 'Mittel',
-        title: 'Differenz mal 2',
-        text: 'Ziehe b von a ab, verdopple das Ergebnis und gib es aus.',
-        test: 'Teste mit Eingaben 12 und 5. Erwartete Ausgabe: 14.',
-        expectedOutput: [14]
-      },
-      {
-        id: 'stored',
-        level: 'Schwer',
-        title: 'Zwischenergebnis nutzen',
-        text: 'Speichere a + b in e, lade e erneut und addiere c.',
-        test: 'Teste mit Eingaben 2, 8 und 10. Erwartete Ausgabe: 20.',
-        expectedOutput: [20]
-      },
-      {
-        id: 'fibonacci',
-        level: 'Schwer',
-        title: 'Erste 5 Fibonacci-Zahlen',
-        text: 'Gib 0, 1, 1, 2 und 3 nacheinander aus.',
-        test: 'Keine Eingabe nötig. Erwartete Ausgaben: 0, 1, 1, 2, 3.',
-        expectedOutput: [0, 1, 1, 2, 3]
+function loadProgram(saved, initial = []) {
+  const program = Array.isArray(saved?.program)
+    ? saved.program.filter(op => keys.includes(op)).slice(0, 12) : [...initial];
+  return { program, a: inputValue(saved?.a), b: inputValue(saved?.b),
+    steps: bounded(saved?.steps, program.length), tip: saved?.tip === true, checked: saved?.checked === true };
+}
+function restore(saved = {}, legacy = {}) {
+  return {
+    stage: Number.isInteger(saved.stage) && saved.stage >= -1 && saved.stage <= 5 ? saved.stage : -1,
+    intro: bounded(saved.intro, 3),
+    progress: goals.map((max, i) => bounded(saved.progress?.[i], max)),
+    entry: inputValue(saved.entry),
+    triple: saved.triple === true,
+    // Im bisherigen Speicherformat lag Aufgabe 5 direkt im Hauptobjekt.
+    main: loadProgram(saved.main ?? saved),
+    choice: practice.some(t => t.id === saved.choice) ? saved.choice : '',
+    lab: newLab(saved.lab,legacy)
+  };
+}
+const existing = Kurs.read(storageKey);
+const upgraded = !Object.keys(existing).length;
+let state = restore(upgraded ? Kurs.read('inf6-von-neumann-punkte-v1') : existing,
+  upgraded ? Kurs.read('tc6-von-neumann-state-v1').taskPrograms : {});
+const save = () => Kurs.save(storageKey, state);
+const feedback = (text = '', type = '') => Kurs.feedback($('feedback'), text, type);
+const button = (action, label, ghost = false) =>
+  '<button class="btn' + (ghost ? ' ghost' : '') + '" data-action="' + action + '">' + label + '</button>';
+const row = content => '<div class="action-row">' + content + '</div>';
+const prompt = text => '<p class="prompt">' + text + '</p>';
+const numberField = (id, label) => '<label>' + label + '<input type="number" id="' + id +
+  '" inputmode="numeric" min="0" max="9" step="1" placeholder="0–9"></label>';
+
+function setBoard(m, program = []) {
+  const stage = state.stage === -1 ? 2 : state.stage;
+  const lab = stage === 5;
+  const full = stage >= 2;
+  const current = m.fetched ? m.pos : m.pos - 1;
+  const active = m.active.map(id => ['entry','display'].includes(id) ? 'io' : id);
+  $('program-area').hidden = !full;
+  $('control').hidden = !full;
+  $('alu').hidden = stage === 0;
+  document.querySelector('.processor').hidden = stage === 0;
+  $('bus').classList.toggle('named', full);
+  $('bus').classList.toggle('transfer', active.length > 1);
+  document.querySelectorAll('.unit').forEach(el => el.classList.toggle('active', active.includes(el.id)));
+  for (const id of ['entry','display']) $(id).classList.toggle('transit',m.active.includes(id));
+  $('cells').replaceChildren();
+  const names = full ? Machine.cells : ['a'];
+  names.forEach(cell => {
+    const field = document.createElement('div');
+    field.classList.toggle('touched', cell === m.touched);
+    const key = document.createElement('b');
+    key.textContent = lab ? cell : cell.toUpperCase();
+    const value = document.createElement('strong');
+    value.textContent = Machine.fmt(m.memory[cell]);
+    field.append(key,value);
+    $('cells').append(field);
+  });
+  const result = m.output.length ? sequence(m.output) : '–';
+  $('acc').textContent = Machine.fmt(m.acc);
+  $('operation').textContent = m.alu;
+  $('out').textContent = result;
+  $('incoming').textContent = lab ? (m.waiting ? 'Zahl für ' + m.waiting + ' …' : m.used ? sequence(labWork().inputs) : 'bereit')
+    : stage === 0 ? (state.progress[0] ? '3 eingelesen' : 'bereit')
+    : m.memory.a == null ? 'bereit' : 'A = ' + m.memory.a + (m.memory.b == null ? '' : ' · B = ' + m.memory.b);
+  const values = stage >= 1 ? ['Akku ' + Machine.fmt(m.acc)] : ['A = ' + Machine.fmt(m.memory.a)];
+  if (full) values.unshift('Befehl ' + (m.ir || '–'));
+  values.push('Ausgabe ' + result);
+  $('summary').textContent = values.join(' · ');
+  $('trace').textContent = m.trace;
+  requestAnimationFrame(connectUnits);
+  if (!full) return;
+  $('line').textContent = shown(m.pc);
+  $('command').textContent = m.ir || '–';
+  $('program-title').textContent = 'Programm';
+  $('program').replaceChildren();
+  program.forEach((op,i) => {
+    const li = document.createElement('li');
+    if (current === i) li.className = m.error ? 'fault' : 'current';
+    const name = document.createElement('span');
+    name.textContent = lab ? op.raw : commands[op].name;
+    li.append(name);
+    if (stage === 4) {
+      for (const [action, label, title] of [['up','↑','nach oben'], ['down','↓','nach unten'], ['remove','×','löschen']]) {
+        const btn = document.createElement('button');
+        btn.textContent = label;
+        btn.dataset.edit = action;
+        btn.dataset.index = i;
+        btn.disabled = (action === 'up' && !i) || (action === 'down' && i === program.length - 1);
+        btn.setAttribute('aria-label', 'Zeile ' + (i + 1) + ' ' + title);
+        li.append(btn);
       }
-    ];
-
-    this.commandGlossary = [
-      { command: 'in x', text: 'Wartet auf eine Eingabe und speichert die Zahl in Speicherzelle x, zum Beispiel in a.' },
-      { command: 'ld x', text: 'Lädt den Wert aus Speicherzelle x in den Akku. Statt x darf auch direkt eine Zahl stehen.' },
-      { command: 'st x', text: 'Speichert den aktuellen Akku-Wert in Speicherzelle x.' },
-      { command: 'add x', text: 'Addiert x zum Akku. x kann eine Speicherzelle oder eine Zahl sein.' },
-      { command: 'sub x', text: 'Zieht x vom Akku ab.' },
-      { command: 'mul x', text: 'Multipliziert den Akku mit x.' },
-      { command: 'div x', text: 'Teilt den Akku durch x. Division durch 0 ist nicht erlaubt.' },
-      { command: 'out x', text: 'Gibt den Wert aus x aus. Mit out akku wird direkt der Akku ausgegeben.' },
-      { command: 'end', text: 'Beendet das Programm.' }
-    ];
-
-    this.minAlgorithmSteps = 4;
-    this.maxAlgorithmSteps = 24;
-    this.vonNeumannBusCount = 1;
-    this.modernBusCount = 4;
-
-    this.state = this.createInitialState();
-    this.selectedComponent = null;
-    this.runTimer = null;
-    this.bottleneckTimer = null;
-    this.busMoveTimers = [];
-    this.busMoveToken = 0;
-    this.isRestoring = false;
-
-    this.cacheElements();
-    this.restoreSavedState();
-    this.bindEvents();
-    this.renderAll();
-    this.saveState();
-  }
-
-  createInitialState() {
-    return {
-      version: 1,
-      savedAt: new Date().toISOString(),
-      assignments: {},
-      task2Checked: false,
-      task2Solved: false,
-      clozeAnswers: {},
-      task3Solved: false,
-      task3Revealed: false,
-      bottleneckAlgorithmSize: 12,
-      bottleneckElapsed: 0,
-      bottleneckVonNeumannDone: 0,
-      bottleneckModernDone: 0,
-      bottleneckVonNeumannFinishedAt: null,
-      bottleneckModernFinishedAt: null,
-      bottleneckRunning: false,
-      activeTaskId: '',
-      draft: '',
-      taskPrograms: {},
-      taskResults: {},
-      completedTasks: [],
-      simulator: this.createFreshSimulatorState()
-    };
-  }
-
-  createFreshSimulatorState(program = '', inputDraft = '') {
-    return {
-      program,
-      inputDraft,
-      pendingInputCell: '',
-      memory: this.createEmptyMemory(),
-      output: [],
-      pc: 0,
-      activeLine: 0,
-      ir: '-',
-      acc: 0,
-      alu: 'wartet',
-      halted: false,
-      error: '',
-      lastChangedCell: '',
-      busText: 'Der Bus wartet auf den nächsten Schritt.',
-      busFrom: 'control',
-      busTo: 'memory',
-      busVisible: false
-    };
-  }
-
-  createEmptyMemory() {
-    return {
-      a: 0,
-      b: 0,
-      c: 0,
-      d: 0,
-      e: 0,
-      f: 0,
-      g: 0,
-      h: 0
-    };
-  }
-
-  cacheElements() {
-    this.componentBank = document.getElementById('componentBank');
-    this.functionTargets = document.getElementById('functionTargets');
-    this.task2Feedback = document.getElementById('task2Feedback');
-    this.clozeText = document.getElementById('clozeText');
-    this.task3Feedback = document.getElementById('task3Feedback');
-    this.algorithmSlider = document.getElementById('algorithmSlider');
-    this.algorithmCountLabel = document.getElementById('algorithmCountLabel');
-    this.vnTime = document.getElementById('vnTime');
-    this.modernTime = document.getElementById('modernTime');
-    this.vnQueue = document.getElementById('vnQueue');
-    this.modernQueue = document.getElementById('modernQueue');
-    this.vnProgressText = document.getElementById('vnProgressText');
-    this.modernProgressText = document.getElementById('modernProgressText');
-    this.vnProgressBar = document.getElementById('vnProgressBar');
-    this.modernProgressBar = document.getElementById('modernProgressBar');
-    this.bottleneckStartBtn = document.getElementById('bottleneckStartBtn');
-    this.bottleneckStopBtn = document.getElementById('bottleneckStopBtn');
-    this.bottleneckResetBtn = document.getElementById('bottleneckResetBtn');
-    this.task4Feedback = document.getElementById('task4Feedback');
-    this.programEditor = document.getElementById('programEditor');
-    this.inputQueue = document.getElementById('inputQueue');
-    this.submitInputBtn = document.getElementById('submitInputBtn');
-    this.inputHint = document.getElementById('inputHint');
-    this.programLines = document.getElementById('programLines');
-    this.memoryCells = document.getElementById('memoryCells');
-    this.pcValue = document.getElementById('pcValue');
-    this.irValue = document.getElementById('irValue');
-    this.accValue = document.getElementById('accValue');
-    this.aluValue = document.getElementById('aluValue');
-    this.ioInputValue = document.getElementById('ioInputValue');
-    this.ioOutputValue = document.getElementById('ioOutputValue');
-    this.simFeedback = document.getElementById('simFeedback');
-    this.busPacket = document.getElementById('busPacket');
-    this.currentBusText = document.getElementById('currentBusText');
-    this.extensionTasksContainer = document.getElementById('extensionTasks');
-    this.activeTaskBox = document.getElementById('activeTaskBox');
-    this.commandGlossaryList = document.getElementById('commandGlossaryList');
-  }
-
-  restoreSavedState() {
-    const saved = Kurs.read(this.storageKey);
-    const legacy = Kurs.read('tc6-progress-v2').pages?.['von-neumann']?.pageState;
-    if (saved.simulator) this.applySerializableState(saved);
-    else if (legacy?.simulator) this.applySerializableState(legacy);
-  }
-
-  bindEvents() {
-    document.getElementById('task2Check').addEventListener('click', () => this.checkTask2());
-
-    document.getElementById('task3Check').addEventListener('click', () => this.checkTask3());
-    document.getElementById('task3Reveal').addEventListener('click', () => {
-      this.state.task3Revealed = true;
-      this.clozeItems.forEach((item) => {
-        this.state.clozeAnswers[item.id] = item.answer;
-      });
-      this.renderTask3();
-      this.saveState();
-    });
-
-    this.algorithmSlider.addEventListener('input', () => this.updateAlgorithmSize());
-    this.bottleneckStartBtn.addEventListener('click', () => this.startBottleneckSimulation());
-    this.bottleneckStopBtn.addEventListener('click', () => this.stopBottleneckSimulation('Simulation gestoppt.'));
-    this.bottleneckResetBtn.addEventListener('click', () => this.resetBottleneckSimulation());
-
-    this.programEditor.addEventListener('input', () => this.updateProgramFromEditor());
-    this.inputQueue.addEventListener('input', () => this.updateInputsFromField());
-    this.inputQueue.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        this.submitLiveInput();
-      }
-    });
-    this.submitInputBtn.addEventListener('click', () => this.submitLiveInput());
-
-    document.getElementById('loadExampleBtn').addEventListener('click', () => this.loadProgram(this.defaultProgram));
-    document.getElementById('draftBtn').addEventListener('click', () => this.loadProgram(this.state.draft));
-    document.getElementById('resetSimBtn').addEventListener('click', () => this.resetSimulation());
-    document.getElementById('stepBtn').addEventListener('click', () => this.stepSimulation());
-    document.getElementById('runBtn').addEventListener('click', () => this.startAutoRun());
-    document.getElementById('stopBtn').addEventListener('click', () => this.stopAutoRun('Auto-Lauf gestoppt.'));
-
-    const simulator = document.getElementById('simulator');
-    document.querySelector('.jump').addEventListener('click', () => { simulator.open = true; });
-    simulator.addEventListener('toggle', () => {
-      if (!simulator.open) this.stopAutoRun('');
-    });
-    const busTask = document.getElementById('task4-card');
-    busTask.addEventListener('toggle', () => {
-      if (!busTask.open) this.stopBottleneckSimulation('');
-    });
-    document.getElementById('task2Reset').onclick = () => {
-      this.selectedComponent = null;
-      this.state.assignments = {};
-      this.state.task2Checked = this.state.task2Solved = false;
-      this.clearFeedback(this.task2Feedback);
-      this.renderTask2();
-      this.saveState();
-    };
-    document.getElementById('task3Reset').onclick = () => {
-      this.state.clozeAnswers = {};
-      this.state.task3Solved = this.state.task3Revealed = false;
-      this.clearFeedback(this.task3Feedback);
-      this.renderTask3();
-      this.saveState();
-    };
-
-    window.addEventListener('pagehide', () => {
-      this.stopAutoRun('');
-      this.stopBottleneckSimulation('');
-      this.saveState();
-    });
-  }
-
-  renderAll() {
-    this.renderTask2();
-    this.renderTask3();
-    this.renderTask4();
-    this.renderSimulator();
-    this.renderExtensionTasks();
-    this.renderCommandGlossary();
-  }
-
-  renderTask2() {
-    const active = document.activeElement?.dataset;
-    document.getElementById('task2-card').classList.toggle('solved', this.state.task2Solved);
-    this.componentBank.innerHTML = '';
-    const assignedIds = new Set(Object.values(this.state.assignments));
-
-    this.componentOrder
-      .map((id) => this.components.find((component) => component.id === id))
-      .filter(Boolean)
-      .forEach((component) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'match-choice';
-      button.textContent = component.label;
-      button.dataset.component = component.id;
-      button.setAttribute('aria-pressed', this.selectedComponent === component.id);
-
-      if (this.selectedComponent === component.id) {
-        button.classList.add('selected');
-      }
-      if (assignedIds.has(component.id)) {
-        button.classList.add('used');
-      }
-
-      button.addEventListener('click', () => {
-        this.selectedComponent = this.selectedComponent === component.id ? null : component.id;
-        this.renderTask2();
-      });
-
-      this.componentBank.appendChild(button);
-    });
-
-    this.functionTargets.innerHTML = '';
-    this.functionOrder
-      .map((id) => this.functions.find((target) => target.id === id))
-      .filter(Boolean)
-      .forEach((target) => {
-      const drop = document.createElement('button');
-      drop.type = 'button';
-      drop.className = 'drop-target';
-      drop.dataset.target = target.id;
-
-      const assignedComponent = this.components.find((component) => component.id === this.state.assignments[target.id]);
-      drop.classList.toggle('filled', !!assignedComponent);
-      if (this.state.task2Checked) {
-        const isCorrect = assignedComponent?.id === target.expected;
-        drop.classList.toggle('correct', isCorrect);
-        drop.classList.toggle('incorrect', !isCorrect);
-      }
-
-      drop.innerHTML = `
-        <span class="target-text">${target.text}</span>
-        <span class="assigned-chip">${assignedComponent ? assignedComponent.label : 'noch frei'}</span>
-      `;
-
-      drop.addEventListener('click', () => this.assignComponent(target.id));
-      this.functionTargets.appendChild(drop);
-    });
-
-    if (active?.component || active?.target) {
-      const current = active.component ? this.componentBank.querySelector('[data-component="' + active.component + '"]')
-        : this.functionTargets.querySelector('[data-target="' + active.target + '"]');
-      current?.focus({ preventScroll: true });
     }
-    if (this.state.task2Solved) {
-      this.setFeedback(this.task2Feedback, 'Alle fünf Zuordnungen stimmen!', 'success');
-    }
-  }
-
-  assignComponent(targetId) {
-    if (!this.selectedComponent) {
-      if (!this.state.assignments[targetId]) {
-        this.setFeedback(this.task2Feedback, 'Wähle zuerst eine Komponente aus.', '');
-      } else {
-        delete this.state.assignments[targetId];
-        this.state.task2Checked = false;
-        this.state.task2Solved = false;
-        this.clearFeedback(this.task2Feedback);
-        this.renderTask2();
-        this.saveState();
-      }
-      return;
-    }
-
-    Object.entries(this.state.assignments).forEach(([id, component]) => {
-      if (component === this.selectedComponent) {
-        delete this.state.assignments[id];
-      }
-    });
-
-    this.state.assignments[targetId] = this.selectedComponent;
-    this.selectedComponent = null;
-    this.state.task2Checked = false;
-    this.state.task2Solved = false;
-    this.clearFeedback(this.task2Feedback);
-    this.renderTask2();
-    this.saveState();
-  }
-
-  checkTask2() {
-    let correct = 0;
-    this.functions.forEach((target) => {
-      if (this.state.assignments[target.id] === target.expected) {
-        correct += 1;
-      }
-    });
-
-    this.state.task2Solved = correct === this.functions.length;
-    this.state.task2Checked = true;
-
-    if (this.state.task2Solved) {
-      this.selectedComponent = null;
-    } else {
-      this.setFeedback(this.task2Feedback, `${correct} von ${this.functions.length} Zuordnungen stimmen. Schau dir die markierten Felder noch einmal an.`, 'error');
-    }
-
-    this.renderTask2();
-    this.saveState();
-  }
-
-  renderTask3() {
-    const task = document.getElementById('task3-card');
-    task.classList.toggle('solved', this.state.task3Solved && !this.state.task3Revealed);
-    this.clozeText.innerHTML = `
-      <p>Mit einem gemeinsamen Speicher ist der Aufbau ${this.createSelect('simple')} als mit zwei getrennten Speichern.</p>
-      <p>Er ist ${this.createSelect('flexible')} einsetzbar, da ein und dieselbe Maschine durch ein anderes ${this.createSelect('program')} völlig neue Aufgaben lösen kann.</p>
-      <p>Daten und Programme werden im ${this.createSelect('same')} Speicher abgelegt, was die ${this.createSelect('storage')} und Anpassung erleichtert.</p>
-      <p>Programme können ${this.createSelect('data')} lesen und verändern.</p>
-    `;
-
-    this.clozeText.querySelectorAll('select').forEach((select) => {
-      select.addEventListener('change', () => {
-        this.state.clozeAnswers[select.dataset.cloze] = select.value;
-        this.state.task3Solved = this.state.task3Revealed = false;
-        task.classList.remove('solved');
-        select.classList.remove('correct', 'incorrect');
-        this.clearFeedback(this.task3Feedback);
-        this.saveState();
-      });
-    });
-
-    if (this.state.task3Revealed || this.state.task3Solved) {
-      this.checkTask3({ silent: true });
-    }
-  }
-
-  createSelect(id) {
-    const selected = this.state.clozeAnswers[id] || '';
-    const options = [''].concat(this.words)
-      .map((word) => {
-        const label = word || 'Wort wählen';
-        const isSelected = word === selected ? ' selected' : '';
-        return `<option value="${word}"${isSelected}>${label}</option>`;
-      })
-      .join('');
-
-    return `<select data-cloze="${id}" aria-label="Lücke ${this.clozeItems.findIndex(item => item.id === id) + 1}">${options}</select>`;
-  }
-
-  checkTask3(options = {}) {
-    let correct = 0;
-    this.clozeText.querySelectorAll('select').forEach((select) => {
-      const item = this.clozeItems.find((entry) => entry.id === select.dataset.cloze);
-      const isCorrect = select.value === item.answer;
-      select.classList.toggle('correct', isCorrect);
-      select.classList.toggle('incorrect', !isCorrect);
-      if (isCorrect) {
-        correct += 1;
-      }
-    });
-
-    this.state.task3Solved = correct === this.clozeItems.length && !this.state.task3Revealed;
-    document.getElementById('task3-card').classList.toggle('solved', this.state.task3Solved);
-    if (this.state.task3Revealed) {
-      this.setFeedback(this.task3Feedback, 'Du siehst die Lösung. Mit „Neu versuchen“ kannst du selbst üben.', '');
-      return;
-    }
-    if (this.state.task3Solved) this.setFeedback(this.task3Feedback, 'Alle sechs Wörter passen!', 'success');
-
-    if (!options.silent) {
-      if (!this.state.task3Solved) {
-        this.setFeedback(this.task3Feedback, `${correct} von ${this.clozeItems.length} Lücken sind richtig.`, 'error');
-      }
-      this.saveState();
-    }
-  }
-
-  stopBottleneckSimulation(message) {
-    this.clearBottleneckTimer();
-    this.renderTask4();
-    if (message) {
-      this.setFeedback(this.task4Feedback, message, '');
-    }
-  }
-
-  resetBottleneckSimulation() {
-    this.stopBottleneckSimulation('');
-    this.resetBottleneckCounters();
-    this.renderTask4();
-    this.saveState();
-  }
-
-  clearBottleneckTimer() {
-    if (this.bottleneckTimer) {
-      window.clearInterval(this.bottleneckTimer);
-      this.bottleneckTimer = null;
-    }
-    this.state.bottleneckRunning = false;
-  }
-
-  renderTask4() {
-    const steps = this.normalizeAlgorithmSize(this.state.bottleneckAlgorithmSize);
-    const vnDone = Math.min(steps, Math.max(0, Number(this.state.bottleneckVonNeumannDone) || 0));
-    const modernDone = Math.min(steps, Math.max(0, Number(this.state.bottleneckModernDone) || 0));
-    const vnPercent = Math.round((vnDone / steps) * 100);
-    const modernPercent = Math.round((modernDone / steps) * 100);
-
-    this.algorithmSlider.value = String(steps);
-    this.algorithmCountLabel.textContent = String(steps);
-    const ticks = count => count === 1 ? '1 Takt' : count + ' Takte';
-    this.vnTime.textContent = ticks(this.state.bottleneckVonNeumannFinishedAt || this.state.bottleneckElapsed);
-    this.modernTime.textContent = ticks(this.state.bottleneckModernFinishedAt || this.state.bottleneckElapsed);
-    this.vnProgressText.textContent = `${vnDone} von ${steps}`;
-    this.modernProgressText.textContent = `${modernDone} von ${steps}`;
-    this.vnProgressBar.style.width = `${vnPercent}%`;
-    this.modernProgressBar.style.width = `${modernPercent}%`;
-    this.bottleneckStartBtn.disabled = this.state.bottleneckRunning || (vnDone >= steps && modernDone >= steps);
-    this.bottleneckStopBtn.disabled = !this.state.bottleneckRunning;
-
-    this.renderAlgorithmQueue(this.vnQueue, steps, vnDone, this.vonNeumannBusCount);
-    this.renderAlgorithmQueue(this.modernQueue, steps, modernDone, this.modernBusCount);
-
-    document.getElementById('task4-card').classList.toggle('solved', vnDone === steps);
-    this.bottleneckStartBtn.textContent = vnDone && vnDone < steps ? 'Fortsetzen' : 'Simulation starten';
-    if (vnDone === steps) {
-      const time = this.state.bottleneckModernFinishedAt;
-      this.setFeedback(this.task4Feedback, `Ein Bus braucht ${steps} Takte, vier Busse brauchen ${time} ${time === 1 ? 'Takt' : 'Takte'}. Der gemeinsame Bus wird hier zum Flaschenhals.`, 'success');
-    } else if (modernDone >= steps) {
-      this.setFeedback(this.task4Feedback, 'Die vier Busse sind schon fertig. Wie viele Pakete warten noch beim einzelnen Bus?', '');
-    } else {
-      this.setFeedback(this.task4Feedback, 'Wie viele Takte brauchen die vier Busse für ' + steps + ' Pakete?', '');
-    }
-  }
-
-  renderAlgorithmQueue(container, steps, done, activeWidth) {
-    container.innerHTML = '';
-    for (let index = 1; index <= steps; index += 1) {
-      const item = document.createElement('span');
-      item.className = 'algorithm-step';
-      if (index <= done) {
-        item.classList.add('done');
-      } else if (this.state.bottleneckRunning && index <= done + activeWidth) {
-        item.classList.add('active');
-      }
-      item.textContent = String(index);
-      container.appendChild(item);
-    }
-  }
-
-  updateAlgorithmSize() {
-    this.clearBottleneckTimer();
-    this.state.bottleneckAlgorithmSize = this.normalizeAlgorithmSize(this.algorithmSlider.value);
-    this.resetBottleneckCounters();
-    this.renderTask4();
-    this.saveState();
-  }
-
-  startBottleneckSimulation() {
-    const steps = this.normalizeAlgorithmSize(this.state.bottleneckAlgorithmSize);
-    if (this.state.bottleneckRunning || this.state.bottleneckVonNeumannDone >= steps) {
-      return;
-    }
-
-    this.state.bottleneckAlgorithmSize = steps;
-    this.state.bottleneckRunning = true;
-    this.renderTask4();
-    this.saveState();
-
-    this.bottleneckTimer = window.setInterval(() => this.tickBottleneckSimulation(), 800);
-  }
-
-  tickBottleneckSimulation() {
-    const steps = this.normalizeAlgorithmSize(this.state.bottleneckAlgorithmSize);
-    this.state.bottleneckElapsed += 1;
-    this.state.bottleneckVonNeumannDone = Math.min(steps, this.state.bottleneckVonNeumannDone + this.vonNeumannBusCount);
-    this.state.bottleneckModernDone = Math.min(steps, this.state.bottleneckModernDone + this.modernBusCount);
-
-    if (this.state.bottleneckModernDone >= steps && !this.state.bottleneckModernFinishedAt) {
-      this.state.bottleneckModernFinishedAt = this.state.bottleneckElapsed;
-    }
-    if (this.state.bottleneckVonNeumannDone >= steps && !this.state.bottleneckVonNeumannFinishedAt) {
-      this.state.bottleneckVonNeumannFinishedAt = this.state.bottleneckElapsed;
-    }
-
-    if (this.state.bottleneckVonNeumannDone >= steps) {
-      this.stopBottleneckSimulation('');
-    }
-
-    this.renderTask4();
-    this.saveState();
-  }
-
-  resetBottleneckCounters() {
-    this.state.bottleneckElapsed = 0;
-    this.state.bottleneckVonNeumannDone = 0;
-    this.state.bottleneckModernDone = 0;
-    this.state.bottleneckVonNeumannFinishedAt = null;
-    this.state.bottleneckModernFinishedAt = null;
-    this.state.bottleneckRunning = false;
-  }
-
-  normalizeAlgorithmSize(rawValue) {
-    const value = Number(rawValue);
-    if (!Number.isFinite(value)) {
-      return 12;
-    }
-    return Math.max(this.minAlgorithmSteps, Math.min(this.maxAlgorithmSteps, Math.floor(value)));
-  }
-
-  renderSimulator() {
-    const sim = this.state.simulator;
-    if (this.programEditor.value !== sim.program) this.programEditor.value = sim.program;
-    document.getElementById('draftBtn').hidden = !this.state.draft || (!this.state.activeTaskId && this.state.draft === sim.program);
-    this.inputQueue.value = sim.inputDraft || '';
-    document.getElementById('inputPanel').hidden = !sim.pendingInputCell;
-    document.getElementById('stepBtn').disabled = !!sim.pendingInputCell || sim.halted;
-    this.updateRunButtons();
-    this.inputQueue.disabled = !sim.pendingInputCell;
-    this.submitInputBtn.disabled = !sim.pendingInputCell;
-    this.inputQueue.placeholder = sim.pendingInputCell ? `Zahl für ${sim.pendingInputCell}` : 'Warte auf in ...';
-    this.inputHint.textContent = sim.pendingInputCell
-      ? `Eingabe für Speicherzelle ${sim.pendingInputCell}`
-      : 'Bei einem in-Befehl fragt der Rechner hier nach einer Zahl.';
-    this.pcValue.textContent = String(sim.pendingInputCell ? sim.activeLine : sim.pc);
-    this.irValue.textContent = sim.ir || '-';
-    this.accValue.textContent = String(sim.acc);
-    this.aluValue.textContent = sim.alu || 'wartet';
-    this.ioInputValue.textContent = sim.pendingInputCell ? `wartet auf ${sim.pendingInputCell}` : 'bereit';
-    this.ioOutputValue.textContent = sim.output.length ? sim.output.join(', ') : '-';
-    this.currentBusText.textContent = sim.busText;
-
-    this.renderMemory();
-    this.renderProgramLines();
-    if (sim.busVisible) {
-      this.moveBusPacket(sim.busFrom, sim.busTo, sim.ir && sim.ir !== '-' ? sim.ir : 'Bus');
-    } else {
-      this.hideBusPacket();
-    }
-
-    if (sim.error) this.setStatus(sim.error, 'error');
-    else if (sim.halted && this.getActiveTask()) this.checkActiveTaskCompletion();
-    else if (sim.halted) this.setStatus('Programm beendet.', 'success');
-    else if (sim.pendingInputCell) this.setStatus(`Gib eine Zahl für ${sim.pendingInputCell} ein.`, '');
-    else if (!sim.program.trim()) this.setStatus('Lade das Beispiel oder gib Befehle ein.', '');
-    else this.setStatus(sim.pc ? 'Der Rechner hat „' + sim.ir + '“ ausgeführt.' : 'Bereit für den ersten Schritt.', '');
-  }
-
-  renderMemory() {
-    const sim = this.state.simulator;
-    this.memoryCells.innerHTML = '';
-    Object.entries(sim.memory).forEach(([cell, value]) => {
-      const item = document.createElement('div');
-      item.className = 'memory-cell';
-      if (cell === sim.lastChangedCell) {
-        item.classList.add('changed');
-      }
-      const key = document.createElement('strong');
-      key.textContent = cell;
-      const number = document.createElement('span');
-      number.textContent = value;
-      item.append(key, number);
-      this.memoryCells.appendChild(item);
-    });
-  }
-
-  renderProgramLines() {
-    const lines = this.parseProgram(this.state.simulator.program, { allowErrors: true });
-    this.programLines.innerHTML = '';
-
-    lines.forEach((line, index) => {
-      const row = document.createElement('div');
-      row.className = 'program-line';
-      const activeIndex = this.state.simulator.activeLine;
-      if (index === activeIndex && !this.state.simulator.halted) {
-        row.classList.add('active');
-      }
-      const number = document.createElement('span');
-      number.textContent = index;
-      const command = document.createElement('span');
-      command.textContent = line.raw;
-      row.append(number, command);
-      this.programLines.appendChild(row);
-    });
-    const row = this.programLines.querySelector('.active');
-    if (row) this.programLines.scrollTop = row.offsetTop - this.programLines.offsetTop - 60;
-  }
-
-  renderExtensionTasks() {
-    this.extensionTasksContainer.innerHTML = '';
-    const levels = ['Leicht', 'Mittel', 'Schwer'];
-    const completed = new Set(this.state.completedTasks);
-    const activeTask = this.getActiveTask();
-
-    const activeResult = activeTask ? this.state.taskResults[activeTask.id] : null;
-    this.activeTaskBox.hidden = !activeTask;
-    this.activeTaskBox.textContent = activeTask
-      ? `${activeTask.title} · ${activeTask.text} ${activeTask.test}${activeResult?.length ? ` Letzte Ausgabe: ${activeResult.join(', ')}.` : ''}`
-      : 'Keine Aufgabe ausgewählt.';
-
-    levels.forEach((level) => {
-      const tasks = this.extensionTasks.filter((task) => task.level === level);
-      if (!tasks.length) {
-        return;
-      }
-
-      const group = document.createElement('section');
-      group.className = 'extension-level';
-      group.innerHTML = `<h4 class="extension-level-title">${level}</h4>`;
-
-      tasks.forEach((task) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'extension-task';
-        button.classList.toggle('completed', completed.has(task.id));
-        button.classList.toggle('current', this.state.activeTaskId === task.id);
-        const result = this.state.taskResults[task.id];
-        const resultLine = result?.length && result.every(Number.isFinite) ? `<small class="task-result">Letzte Ausgabe: ${result.join(', ')}</small>` : '';
-        button.innerHTML = `
-          <strong>${task.title}</strong>
-          <span>${task.text}</span>
-          <small>${task.test}</small>
-          ${resultLine}
-          <em>${completed.has(task.id) ? 'geschafft' : 'bearbeiten'}</em>
-        `;
-        button.addEventListener('click', () => this.selectExtensionTask(task.id));
-        group.appendChild(button);
-      });
-
-      this.extensionTasksContainer.appendChild(group);
-    });
-  }
-
-  selectExtensionTask(taskId) {
-    const task = this.extensionTasks.find((entry) => entry.id === taskId);
-    if (!task) {
-      return;
-    }
-
-    this.saveCurrentTaskProgram();
-    this.stopAutoRun('');
-    this.state.activeTaskId = taskId;
-    const program = this.state.taskPrograms[taskId];
-    this.state.simulator = this.createFreshSimulatorState(typeof program === 'string' ? program : '');
-    this.renderSimulator();
-    this.renderExtensionTasks();
-    this.programEditor.focus({ preventScroll: true });
-    this.activeTaskBox.scrollIntoView({ block: 'start' });
-    this.saveState();
-  }
-
-  saveCurrentTaskProgram() {
-    if (!this.state.activeTaskId) {
-      const current = this.state.simulator.program;
-      if (current.trim() && current !== this.defaultProgram) this.state.draft = current;
-      return;
-    }
-    this.state.taskPrograms[this.state.activeTaskId] = this.state.simulator.program;
-  }
-
-  getActiveTask() {
-    return this.extensionTasks.find((task) => task.id === this.state.activeTaskId) || null;
-  }
-
-  // Dieselben Befehle wie in der Oberfläche mit verschiedenen Eingaben prüfen.
-  testProgram(program, inputs, expected, requireIntermediate) {
-    const sim = this.createFreshSimulatorState();
-    let consumed = 0;
-    let stored = false;
-    let loaded = false;
-    for (const instruction of this.parseProgram(program)) {
-      if (sim.halted) break;
-      this.executeInstruction(instruction, sim);
-      if (sim.pendingInputCell) {
-        if (consumed >= inputs.length) return false;
-        sim.memory[sim.pendingInputCell] = inputs[consumed++];
-        sim.pendingInputCell = '';
-      }
-      if (instruction.op === 'st' && instruction.arg === 'e') stored = sim.acc === inputs[0] + inputs[1];
-      if (stored && instruction.op === 'ld' && instruction.arg === 'e') loaded = true;
-    }
-    return consumed === inputs.length && (!requireIntermediate || loaded)
-      && sim.output.length === expected.length && sim.output.every((value, i) => value === expected[i]);
-  }
-
-  checkActiveTaskCompletion() {
-    const task = this.getActiveTask();
-    const sim = this.state.simulator;
-    const cases = {
-      double: [[[7], [14]], [[3], [6]], [[-2], [-4]]],
-      average: [[[8, 12], [10]], [[3, 6], [4.5]], [[0, 0], [0]]],
-      sum3: [[[3, 4, 5], [12]], [[1, 0, 2], [3]]],
-      diff2: [[[12, 5], [14]], [[1, 4], [-6]]],
-      stored: [[[2, 8, 10], [20]], [[4, 2, 1], [7]]],
-      fibonacci: [[[], task.expectedOutput]]
-    };
-    let solved = false;
-    try {
-      solved = cases[task.id].every(([inputs, expected]) =>
-        this.testProgram(sim.program, inputs, expected, task.id === 'stored'));
-    } catch {
-      // Eine andere Testeingabe kann z. B. eine Division durch null auslösen.
-    }
-    this.state.taskResults[task.id] = [...sim.output];
-    if (solved && !this.state.completedTasks.includes(task.id)) this.state.completedTasks.push(task.id);
-    this.setStatus(solved ? 'Aufgabe „' + task.title + '“ geschafft!' : 'Das Programm besteht noch nicht alle Tests. ' + task.test, solved ? 'success' : 'error');
-    this.renderExtensionTasks();
-  }
-
-  renderCommandGlossary() {
-    this.commandGlossaryList.innerHTML = '';
-    this.commandGlossary.forEach((entry) => {
-      const item = document.createElement('article');
-      item.className = 'command-item';
-      item.innerHTML = `<h3>${entry.command}</h3><p>${entry.text}</p>`;
-      this.commandGlossaryList.appendChild(item);
-    });
-  }
-
-  updateProgramFromEditor() {
-    this.stopAutoRun('');
-    this.state.simulator.program = this.programEditor.value;
-    this.softResetMachineState();
-    this.renderSimulator();
-    this.renderExtensionTasks();
-    this.saveState();
-  }
-
-  updateInputsFromField() {
-    this.state.simulator.inputDraft = this.inputQueue.value;
-    if (this.state.simulator.error && this.inputQueue.validity.valid && this.inputQueue.value) {
-      this.state.simulator.error = '';
-      this.setStatus('Übernimm die Zahl mit der Eingabetaste.', '');
-    }
-    this.saveState();
-  }
-
-  submitLiveInput() {
-    const sim = this.state.simulator;
-    if (!sim.pendingInputCell) {
-      return;
-    }
-
-    const value = this.inputQueue.valueAsNumber;
-    if (!Number.isFinite(value)) {
-      sim.error = 'Bitte gib eine gültige Zahl ein.';
-      this.renderSimulator();
-      this.saveState();
-      return;
-    }
-
-    const cell = sim.pendingInputCell;
-    sim.memory[cell] = value;
-    sim.lastChangedCell = cell;
-    sim.pendingInputCell = '';
-    sim.inputDraft = '';
-    sim.activeLine = Math.max(0, sim.pc - 1);
-    sim.error = '';
-    sim.alu = 'Eingabe gespeichert';
-    this.setBus(sim, 'io', 'memory', `Ein-/Ausgabe sendet ${value} über den Bus an Speicherzelle ${cell}.`);
-    this.renderSimulator();
-    document.getElementById('stepBtn').focus({ preventScroll: true });
-    this.saveState();
-  }
-
-  loadProgram(program) {
-    this.saveCurrentTaskProgram();
-    this.stopAutoRun('');
-    this.state.activeTaskId = '';
-    this.state.simulator = this.createFreshSimulatorState(program);
-    this.renderSimulator();
-    this.renderExtensionTasks();
-    this.saveState();
-  }
-
-  resetSimulation() {
-    this.stopAutoRun('');
-    this.state.simulator = this.createFreshSimulatorState(this.state.simulator.program);
-    this.renderSimulator();
-    this.saveState();
-  }
-
-  softResetMachineState() {
-    const program = this.state.simulator.program;
-    this.state.simulator = this.createFreshSimulatorState(program);
-  }
-
-  stepSimulation() {
-    this.stopAutoRun('');
-    this.executeStep();
-  }
-
-  updateRunButtons() {
-    const sim = this.state.simulator;
-    const run = document.getElementById('runBtn');
-    run.hidden = !!this.runTimer;
-    run.disabled = !!sim.pendingInputCell || sim.halted;
-    document.getElementById('stopBtn').hidden = !this.runTimer;
-  }
-
-  startAutoRun() {
-    if (this.runTimer) return;
-    const tick = () => {
-      this.executeStep();
-      const sim = this.state.simulator;
-      if (sim.pendingInputCell || sim.halted || sim.error) this.stopAutoRun('');
-    };
-    this.runTimer = window.setInterval(tick, 950);
-    tick();
-  }
-
-  stopAutoRun(message) {
-    window.clearInterval(this.runTimer);
-    this.runTimer = null;
-    this.updateRunButtons();
-    if (message) this.setStatus(message, '');
-  }
-
-  executeStep() {
-    const sim = this.state.simulator;
-    if (sim.pendingInputCell) {
-      this.setStatus(`Bitte zuerst eine Zahl für ${sim.pendingInputCell} eingeben.`, '');
-      this.inputQueue.focus();
-      return;
-    }
-
-    if (sim.halted) {
-      this.setStatus('Das Programm ist bereits beendet. Setze zurück oder lade ein Beispiel.', 'success');
-      return;
-    }
-
-    try {
-      const program = this.parseProgram(sim.program);
-      if (!program.length) {
-        this.stopAutoRun('');
-        this.setStatus('Schreibe zuerst einen Befehl oder lade das Beispiel.', 'error');
-        this.programEditor.focus();
-        return;
-      }
-      if (sim.pc < 0 || sim.pc >= program.length) {
-        sim.halted = true;
-        sim.ir = 'end';
-        sim.busText = 'Kein weiterer Befehl vorhanden. Das Programm stoppt.';
-        sim.busFrom = 'control';
-        sim.busTo = 'control';
-        this.renderSimulator();
-        this.saveState();
-        return;
-      }
-
-      const instruction = program[sim.pc];
-      sim.activeLine = sim.pc;
-      sim.ir = instruction.raw;
-      sim.pc += 1;
-      sim.lastChangedCell = '';
-      this.executeInstruction(instruction);
-    } catch (error) {
-      sim.error = error.message || 'Das Programm konnte nicht ausgeführt werden.';
-      sim.halted = true;
-    }
-
-    this.renderSimulator();
-    if (this.state.simulator.pendingInputCell) {
-      window.requestAnimationFrame(() => this.inputQueue.focus());
-    }
-    this.saveState();
-  }
-
-  executeInstruction(instruction, sim = this.state.simulator) {
-    const op = instruction.op;
-    const arg = instruction.arg;
-
-    if (op === 'end') {
-      if (arg) throw new Error('Hinter end darf kein Wert stehen.');
-      sim.halted = true;
-      sim.alu = 'Stopp';
-      this.setBus(sim, 'control', 'control', 'Das Steuerwerk liest end. Das Programm stoppt.');
-      return;
-    }
-
-    if (!arg && op !== 'end') {
-      throw new Error(`Befehl "${op}" braucht einen Wert oder eine Speicherzelle.`);
-    }
-
-    switch (op) {
-      case 'in': {
-        const cell = this.requireCell(arg);
-        sim.pendingInputCell = cell;
-        sim.inputDraft = '';
-        sim.alu = 'wartet auf Eingabe';
-        this.setBus(sim, 'control', 'io', `Der Befehl ${instruction.raw} fordert eine Zahl für Speicherzelle ${cell} an.`);
-        break;
-      }
-      case 'ld': {
-        const value = this.resolveValue(sim, arg);
-        sim.acc = value;
-        sim.alu = `lade ${value}`;
-        this.setBus(sim, this.isCell(arg) ? 'memory' : 'control', 'alu', `${arg} wird in den Akku geladen.`);
-        break;
-      }
-      case 'st': {
-        const cell = this.requireCell(arg);
-        sim.memory[cell] = sim.acc;
-        sim.lastChangedCell = cell;
-        sim.alu = `speichere ${sim.acc}`;
-        this.setBus(sim, 'alu', 'memory', `Der Akku sendet ${sim.acc} über den Bus an Speicherzelle ${cell}.`);
-        break;
-      }
-      case 'add':
-      case 'sub':
-      case 'mul':
-      case 'div': {
-        const value = this.resolveValue(sim, arg);
-        const before = sim.acc;
-        if (op === 'add') {
-          sim.acc += value;
-          sim.alu = `${before} + ${value}`;
-        }
-        if (op === 'sub') {
-          sim.acc -= value;
-          sim.alu = `${before} - ${value}`;
-        }
-        if (op === 'mul') {
-          sim.acc *= value;
-          sim.alu = `${before} * ${value}`;
-        }
-        if (op === 'div') {
-          if (value === 0) {
-            throw new Error('Division durch 0 ist nicht erlaubt.');
-          }
-          sim.acc = before / value;
-          sim.alu = `${before} / ${value}`;
-        }
-        if (!Number.isFinite(sim.acc)) {
-          sim.acc = before;
-          throw new Error('Das Ergebnis ist zu groß.');
-        }
-        this.setBus(sim, this.isCell(arg) ? 'memory' : 'control', 'alu', `Die ALU rechnet mit ${value}. Im Akku steht jetzt ${sim.acc}.`);
-        break;
-      }
-      case 'out': {
-        const value = arg === 'akku' ? sim.acc : this.resolveValue(sim, arg);
-        sim.output.push(value);
-        sim.alu = `Ausgabe ${value}`;
-        this.setBus(sim, arg === 'akku' ? 'alu' : this.isCell(arg) ? 'memory' : 'control', 'io', `${value} wandert über den Bus zum Ausgaberegister.`);
-        break;
-      }
-      default:
-        throw new Error(`Unbekannter Befehl: ${op}`);
-    }
-  }
-
-  setBus(sim, from, to, text) {
-    sim.busFrom = from;
-    sim.busTo = to;
-    sim.busVisible = true;
-    sim.busText = `Befehl geholt. ${text}`;
-  }
-
-  parseProgram(programText, options = {}) {
-    const lines = programText
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line && !line.startsWith('#'));
-
-    const parsed = lines.map((line) => {
-      const parts = line.split(/\s+/);
-      const op = (parts[0] || '').toLowerCase();
-      const arg = parts.slice(1).join(' ').toLowerCase();
-      return { raw: line, op, arg };
-    });
-
-    if (!options.allowErrors) {
-      parsed.forEach((instruction) => {
-        const validOps = ['in', 'ld', 'st', 'add', 'sub', 'mul', 'div', 'out', 'end'];
-        if (!validOps.includes(instruction.op)) {
-          throw new Error(`Unbekannter Befehl: ${instruction.op}`);
-        }
-      });
-    }
-
-    return parsed;
-  }
-
-  resolveValue(sim, valueOrCell) {
-    if (this.isCell(valueOrCell)) {
-      return Number(sim.memory[valueOrCell]);
-    }
-
-    const value = Number(valueOrCell);
-    if (!Number.isFinite(value)) {
-      throw new Error(`"${valueOrCell}" ist keine Speicherzelle und keine Zahl.`);
-    }
-    return value;
-  }
-
-  requireCell(cell) {
-    if (!this.isCell(cell)) {
-      throw new Error(`"${cell}" ist keine gültige Speicherzelle. Nutze a bis h.`);
-    }
-    return cell;
-  }
-
-  isCell(value) {
-    return /^[a-h]$/.test(value || '');
-  }
-
-  moveBusPacket(from, to, label) {
-    const positions = {
-      memory: { left: '45%', top: '42%' },
-      control: { left: '55%', top: '20%' },
-      alu: { left: '55%', top: '48%' },
-      io: { left: '50%', top: '76%' },
-      bus: { left: '50%', top: '50%' }
-    };
-
-    const start = positions[from] || positions.bus;
-    const end = positions[to] || positions.bus;
-    const center = positions.bus;
-
-    document.querySelectorAll('.sim-unit').forEach((unit) => {
-      unit.classList.toggle('active', unit.dataset.unit === from || unit.dataset.unit === to);
-    });
-
-    this.busPacket.textContent = label;
-    this.busMoveTimers.forEach((timer) => window.clearTimeout(timer));
-    this.busMoveTimers = [];
-    const moveToken = (this.busMoveToken += 1);
-
-    this.busPacket.style.transition = 'none';
-    this.busPacket.style.opacity = '1';
-    this.busPacket.style.left = start.left;
-    this.busPacket.style.top = start.top;
-
-    window.requestAnimationFrame(() => {
-      if (moveToken !== this.busMoveToken) {
-        return;
-      }
-      this.busPacket.style.transition = 'left 320ms linear, top 320ms linear, opacity 180ms ease';
-      this.busPacket.style.left = center.left;
-      this.busPacket.style.top = center.top;
-
-      this.busMoveTimers.push(window.setTimeout(() => {
-        if (moveToken !== this.busMoveToken) {
-          return;
-        }
-        this.busPacket.style.left = end.left;
-        this.busPacket.style.top = end.top;
-        this.busMoveTimers.push(window.setTimeout(() => {
-          if (moveToken === this.busMoveToken) this.busPacket.style.opacity = '0';
-        }, 520));
-      }, 330));
-    });
-  }
-
-  hideBusPacket() {
-    this.busMoveTimers.forEach((timer) => window.clearTimeout(timer));
-    this.busMoveTimers = [];
-    this.busMoveToken += 1;
-    this.busPacket.textContent = '';
-    this.busPacket.style.opacity = '0';
-    document.querySelectorAll('.sim-unit').forEach((unit) => {
-      unit.classList.remove('active');
-    });
-  }
-
-  setFeedback(element, text, type) {
-    Kurs.feedback(element, text, type);
-  }
-
-  clearFeedback(element) {
-    Kurs.feedback(element, '');
-  }
-
-  setStatus(text, type) {
-    Kurs.feedback(this.simFeedback, text, type);
-  }
-
-  buildSerializableState() {
-    const taskPrograms = { ...this.state.taskPrograms };
-    if (this.state.activeTaskId) {
-      taskPrograms[this.state.activeTaskId] = this.programEditor?.value ?? this.state.simulator.program;
-    }
-
-    return {
-      ...this.state,
-      taskPrograms,
-      savedAt: new Date().toISOString(),
-      simulator: {
-        ...this.state.simulator,
-        program: this.programEditor?.value ?? this.state.simulator.program,
-        inputDraft: this.inputQueue?.value ?? this.state.simulator.inputDraft
-      }
-    };
-  }
-
-  applySerializableState(savedState) {
-    if (!savedState || typeof savedState !== 'object') {
-      return;
-    }
-
-    this.isRestoring = true;
-    const fresh = this.createInitialState();
-    this.state = {
-      ...fresh,
-      ...savedState,
-      assignments: savedState.assignments && typeof savedState.assignments === 'object' ? savedState.assignments : {},
-      clozeAnswers: savedState.clozeAnswers && typeof savedState.clozeAnswers === 'object' ? savedState.clozeAnswers : {},
-      taskPrograms: savedState.taskPrograms && typeof savedState.taskPrograms === 'object' ? savedState.taskPrograms : {},
-      taskResults: savedState.taskResults && typeof savedState.taskResults === 'object' ? savedState.taskResults : {},
-      completedTasks: Array.isArray(savedState.completedTasks) ? savedState.completedTasks : [],
-      bottleneckHistory: Array.isArray(savedState.bottleneckHistory)
-        ? savedState.bottleneckHistory.filter((entry) => Number.isFinite(Number(entry?.vnDone)) && Number.isFinite(Number(entry?.modernDone))).slice(-10)
-        : [],
-      simulator: {
-        ...fresh.simulator,
-        ...(savedState.simulator && typeof savedState.simulator === 'object' ? savedState.simulator : {})
-      }
-    };
-
-    this.state.simulator.memory = {
-      ...this.createEmptyMemory(),
-      ...(this.state.simulator.memory && typeof this.state.simulator.memory === 'object' ? this.state.simulator.memory : {})
-    };
-
-    const sim = this.state.simulator;
-    if (typeof sim.program !== 'string') sim.program = '';
-    if (typeof this.state.draft !== 'string') this.state.draft = '';
-    if (!Array.isArray(sim.output)) sim.output = [];
-    if (!this.isCell(sim.pendingInputCell)) sim.pendingInputCell = '';
-    if (!Number.isInteger(sim.pc) || sim.pc < 0) sim.pc = 0;
-    if (typeof this.state.simulator.inputDraft !== 'string') {
-      this.state.simulator.inputDraft = '';
-    }
-    if (typeof this.state.simulator.pendingInputCell !== 'string') {
-      this.state.simulator.pendingInputCell = '';
-    }
-    this.state.bottleneckAlgorithmSize = this.normalizeAlgorithmSize(this.state.bottleneckAlgorithmSize);
-    this.state.bottleneckElapsed = Math.max(0, Number(this.state.bottleneckElapsed) || 0);
-    this.state.bottleneckVonNeumannDone = Math.min(this.state.bottleneckAlgorithmSize, Math.max(0, Number(this.state.bottleneckVonNeumannDone) || 0));
-    this.state.bottleneckModernDone = Math.min(this.state.bottleneckAlgorithmSize, Math.max(0, Number(this.state.bottleneckModernDone) || 0));
-    this.state.bottleneckVonNeumannFinishedAt = Number.isFinite(Number(this.state.bottleneckVonNeumannFinishedAt)) ? Number(this.state.bottleneckVonNeumannFinishedAt) : null;
-    this.state.bottleneckModernFinishedAt = Number.isFinite(Number(this.state.bottleneckModernFinishedAt)) ? Number(this.state.bottleneckModernFinishedAt) : null;
-    this.state.bottleneckRunning = false;
-    Object.keys(this.state.taskResults).forEach((taskId) => {
-      if (!Array.isArray(this.state.taskResults[taskId])) {
-        delete this.state.taskResults[taskId];
-      }
-    });
-    this.state.simulator.activeLine = Math.max(0, Number(this.state.simulator.activeLine) || 0);
-
-    this.isRestoring = false;
-  }
-
-  saveState() {
-    if (this.isRestoring) {
-      return;
-    }
-
-    const state = this.buildSerializableState();
-    this.state.savedAt = state.savedAt;
-
-    Kurs.save(this.storageKey, state);
+    $('program').append(li);
+  });
+  if (lab) {
+    const line = $('program').children[current];
+    if (line) $('program').scrollTop = line.offsetTop - $('program').clientHeight / 2;
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  new VonNeumannTrainer();
+// Die Anschlüsse liegen auch bei einem schmalen Fenster am jeweiligen Werk.
+function connectUnits() {
+  const box = document.querySelector('.board').getBoundingClientRect();
+  if (!box.width) return;
+  const rect = id => $(id).getBoundingClientRect();
+  const mx = rect('memory');
+  const top = rect('io').top - box.top;
+  const x = box.width / 2;
+  const ports = [];
+  if (state.stage === 0) {
+    ports.push(['memory', x, mx.bottom - box.top]);
+  } else {
+    ports.push(['memory', mx.right - box.left, mx.top + mx.height / 2 - box.top]);
+    for (const id of ['control','alu']) {
+      const r = rect(id);
+      if (r.width) ports.push([id, r.left - box.left, r.top + r.height / 2 - box.top]);
+    }
+  }
+  ports.push(['io',x,top]);
+  function wires(pins) {
+    if (pins.length < 2) return '';
+    const ys = pins.map(p => p[2]);
+    return 'M' + x + ' ' + Math.min(...ys) + 'V' + Math.max(...ys) +
+      pins.map(([,left,y]) => 'M' + left + ' ' + y + 'H' + x).join('');
+  }
+  $('wires').setAttribute('d',wires(ports));
+  $('flow').setAttribute('d',wires(ports.filter(([id]) => $(id).classList.contains('active'))));
+}
+
+function overview() {
+  const program = ['a','x2','out'];
+  const m = run(program, 3, null, state.intro);
+  const explanations = [
+    'Die 3 ist ein Datenwert. „Lade A“, „Mal 2“ und „Ausgeben“ sind die Befehle des Programms.',
+    'Das Steuerwerk holt „Lade A“. Die 3 gelangt über den Bus zum Rechenwerk.',
+    'Das Rechenwerk verdoppelt die 3. Das Ergebnis ist 6.',
+    'Das Ausgabewerk zeigt die 6 an. Mit anderen Befehlen kann derselbe Rechner eine andere Aufgabe lösen.'
+  ];
+  if (!state.intro) {
+    m.active = ['memory'];
+    m.trace = 'Im Speicherwerk liegen die Zahl 3 und die drei Befehle.';
+  }
+  setBoard(m, program);
+  const labels = ['Beispiel starten', 'Verdoppeln', 'Ergebnis anzeigen', 'Beispiel wiederholen'];
+  return '<div class="intro-example"><strong>Wie werden aus 3 Treffern 6 Punkte?</strong>' +
+    '<p aria-live="polite">' + explanations[state.intro] + '</p>' + button('demo', labels[state.intro], true) + '</div>';
+}
+
+function first(n) {
+  const m = run([], n ? 3 : null, null);
+  m.active = n === 0 ? ['entry'] : n < 3 ? ['entry','memory'] : ['memory','display'];
+  m.trace = n === 0 ? 'Das Eingabewerk wartet auf deine Zahl.'
+    : n < 3 ? 'Eingabewerk → Speicherwerk · Die 3 liegt in Fach A.'
+    : 'Speicherwerk → Ausgabewerk · Jetzt erscheint die 3.';
+  if (n === 3) m.output.push(3);
+  setBoard(m);
+  $('sheet').textContent = 'Verfolge den Weg der Zahl. Was ist vor dem Anzeigen noch leer?';
+  if (n === 0) return '<form id="read" class="action-row" novalidate>' + numberField('entry-number','Treffer') +
+    '<button class="btn">Einlesen</button></form>';
+  if (n === 1) return prompt('Die Eingabe ist weg. Was sieht das Publikum jetzt auf der Anzeigetafel?') +
+    row(button('wrong', 'Die 3', true) + button('forward','Noch nichts',true));
+  if (n === 2) return prompt('Die Zahl ist gespeichert. Schicke sie jetzt an die Anzeigetafel.') + row(button('forward','A anzeigen'));
+  feedback('Einlesen, Speichern und Ausgeben sind drei verschiedene Aufgaben.', 'success');
+  return '';
+}
+
+function second(n) {
+  const m = run(['a','x2','out'], 3, null, [0,1,2,2,3][n]);
+  if (!n) m.trace = 'Speicherwerk · Die 3 wartet in Fach A.';
+  setBoard(m);
+  $('sheet').textContent = 'Beobachte nach jedem Befehl, was sich ändert. Ein Strich steht für ein leeres Feld.';
+  if (n === 0) return prompt('Kopiere die Trefferzahl ins Rechenwerk.') + row(button('forward','Lade A'));
+  if (n === 1) return prompt('Der Akku merkt sich die 3. Die ALU rechnet damit. Was ergibt das Doppelte?') + row(button('forward','Mal 2'));
+  if (n === 2) return prompt('Warum steht in Fach A immer noch die 3?') +
+    row(button('forward','Das Rechenwerk rechnet mit einer Kopie.',true) + button('wrong','Das Speicherwerk hat falsch gerechnet.',true));
+  if (n === 3) return prompt('Die 6 ist berechnet. Zeige dem Publikum das Ergebnis.') + row(button('forward','Ausgeben'));
+  feedback('Drei Treffer ergeben sechs Punkte. Die ursprüngliche Trefferzahl bleibt in A.', 'success');
+  return '';
+}
+
+function third(n) {
+  const program = ['a', state.triple ? 'x3' : 'x2', 'out'];
+  const fetched = n < 6 && n % 2 === 1;
+  const m = run(program, 4, null, Math.floor(n / 2), fetched);
+  if (!n) m.trace = 'Im Speicher stehen die Zahl 4 und drei Befehle.';
+  setBoard(m, program);
+  $('sheet').textContent = 'Vergleiche Zähler und Register. Der Zähler zeigt auf den nächsten Befehl, das Register enthält den gerade geholten.';
+  if (n < 6) {
+    const op = commands[program[m.pos]];
+    return prompt(fetched ? 'Im Befehlsregister steht „' + op.name + '“. ' + op.meaning : 'Welcher Befehl kommt als Nächstes? Lies Zeile ' + (m.pos + 1) + '.') +
+      row(button('forward', fetched ? 'Befehl ausführen' : 'Befehl holen'));
+  }
+  if (n === 6) return prompt('Wo lagen die Zahl 4 und der Befehl „' + commands[program[1]].name + '“ vor dem Start?') +
+    row(button('wrong','Beide im Steuerwerk',true) + button('forward','Beide im Speicherwerk',true));
+  feedback('Beim Von-Neumann-Rechner liegen Daten und Programm im selben Speicherwerk. Das Steuerwerk holt die Befehle der Reihe nach.', 'success');
+  return row(button('swap',state.triple ? 'Mit „Mal 2“ wiederholen' : 'Nur Zeile 2 ändern und „Mal 3“ testen',true));
+}
+
+function fourth(n) {
+  const program = n < 2 ? ['a','x2','b'] : ['a','x2','put','b','add','out'];
+  const m = run(program, 3, 5, [2,3,2,3,4,5,6][n]);
+  setBoard(m, program);
+  $('sheet').textContent = 'Wann geht die 6 verloren? In welchem Fach kannst du sie sichern?';
+  if (n === 0) return prompt('Die ersten zwei Befehle sind fertig. Was passiert mit der 6, wenn du B lädst? Vermute zuerst.') + row(button('forward','Lade B'));
+  if (n === 1) return prompt('Die 5 hat die 6 ersetzt. Gehe einen Schritt zurück und ergänze einen Befehl.') + row(button('forward','Zurück zur 6'));
+  if (n === 2) return prompt('Wie bleibt die 6 im Rechner verfügbar, auch wenn du gleich B lädst?') +
+    row(button('wrong','Ausgeben',true) + button('forward','Speichere C',true));
+  if (n === 3) return prompt('Die 6 ist gesichert. Lade die fünf Bonuspunkte.') + row(button('forward','Lade B'));
+  if (n === 4) return prompt('Rechne die gesicherten Punkte dazu.') +
+    row(button('forward','Addiere C',true) + button('wrong','Speichere C',true));
+  if (n === 5) return prompt('Zeige die Summe auf der Anzeigetafel.') + row(button('forward','Ausgeben'));
+  feedback('6 + 5 = 11. Fach C hat das erste Ergebnis aufbewahrt, während das Rechenwerk die 5 geladen hat.', 'success');
+  return '';
+}
+
+function editor() {
+  const t = task();
+  return '<div class="inputs">' +
+    numberField('a','A · ' + t.labels[0]) + numberField('b','B · ' + t.labels[1]) + '</div>' +
+    '<p class="example">' + t.example + '</p>' +
+    prompt(t.instruction || 'Baue dein Programm mit den Befehlen. Verschiebe sie bei Bedarf mit ↑ und ↓.') +
+    '<div class="palette">' + keys.map(op => button('insert-' + op, commands[op].name, true)).join('') + '</div>' +
+    '<p id="preview" aria-live="polite"></p>' +
+    row(button('step','Einzelschritt',true) + button('start','Ausführen') + button('check','4 Tests starten',true)) +
+    '<div id="test-results"></div>' +
+    '<details id="tip"><summary>Ich brauche einen Tipp</summary><p>' + t.tip + '</p></details>';
+}
+
+function evaluateProgram(work, exercise) {
+  const results = tests.map(([a,b]) => {
+    const m = run(work.program,a,b);
+    const ok = !m.error && m.writes === 1 && m.out === exercise.total(a,b);
+    const result = m.error ? 'Stopp in Zeile ' + (m.pos + 1) : m.writes > 1 ? 'mehrere Ausgaben' : shown(m.out);
+    return { ok, text: 'A = ' + a + ', B = ' + b + ' → ' + result + (ok ? ' ✓' : ' · Ziel ' + exercise.total(a,b)) };
+  });
+  return results;
+}
+
+function numbers() {
+  const values = [draft().a, draft().b];
+  return values.every(v => /^\d$/.test(v)) ? values.map(Number) : null;
+}
+
+function drawEditor() {
+  const data = numbers();
+  const m = run(draft().program, ...(data || [null,null]), data ? draft().steps : 0);
+  if (!m.pos && !m.error) m.trace = data ? 'Daten eingelesen. Dein Programm beginnt in Zeile 1.' : 'Teste zuerst mit A = ' + task().trial[0] + ' und B = ' + task().trial[1] + '.';
+  setBoard(m, draft().program);
+  $('preview').textContent = draft().program.length ? draft().program.map(op => commands[op].name).join(' → ') : '';
+  const results = draft().checked ? evaluateProgram(draft(), task()) : [];
+  $('test-results').replaceChildren();
+  for (const result of results) {
+    const line = document.createElement('span');
+    line.className = result.ok ? 'success' : 'error';
+    line.textContent = result.text;
+    $('test-results').append(line);
+  }
+  const solved = results.length === tests.length && results.every(r => r.ok);
+  if (draft().checked) {
+    const count = results.filter(r => r.ok).length;
+    feedback(solved ? 'Alle vier Tests stimmen.'
+      : count + ' von 4 Tests stimmen. Prüfe die erste Abweichung im Einzelschritt.', solved ? 'success' : 'error');
+  } else if (m.error) {
+    feedback(m.trace,'error');
+  } else if (draft().steps && draft().steps === draft().program.length) {
+    const target = task().total(...data);
+    if (!m.writes) feedback('Die Anzeigetafel ist leer. Welcher Befehl fehlt?', 'error');
+    else if (m.writes !== 1) feedback('Gib nur das Gesamtergebnis aus.', 'error');
+    else if (m.out !== target) feedback('Deine Ausgabe ist ' + m.out + '. Erwartet wird ' + target + '.', 'error');
+    else feedback('Das Ergebnis stimmt für diese Eingabe. Teste nun mit weiteren Zahlen.', 'success');
+  } else feedback();
+  markProgress();
+}
+
+function completed(work, exercise) {
+  return work.checked && evaluateProgram(work, exercise).every(r => r.ok);
+}
+
+function markProgress() {
+  const done = goals.map((goal, i) => state.progress[i] === goal);
+  done.push(completed(state.main, basketball));
+  const extras = practice.map(passed);
+  done.push(extras.every(Boolean));
+  document.querySelectorAll('.steps [data-stage]').forEach(tab => {
+    const i = Number(tab.dataset.stage);
+    tab.classList.toggle('done', !!done[i]);
+    if (i === state.stage) tab.setAttribute('aria-current','step');
+    else tab.removeAttribute('aria-current');
+    if (i >= 0 && i < 5) tab.querySelector('b').textContent = done[i] ? '✓' : i + 1;
+  });
+  const stage = state.stage;
+  const index = practice.findIndex(t => t.id === state.choice);
+  $('next').hidden = stage === 5 ? index < 0 || !extras[index] || index === practice.length - 1
+    : stage !== -1 && !done[stage];
+  $('next').textContent = stage === -1 ? 'Zum Einlesen →' : stage === 4 ? 'Weitere Aufgaben →'
+    : stage === 5 ? 'Nächste Aufgabe →' : 'Weiter →';
+}
+
+function draw() {
+  const i = state.stage;
+  const n = state.progress[i];
+  const intro = i === -1;
+  const list = i === 5 && !state.choice;
+  $('practice').hidden = !list;
+  $('workspace').hidden = list;
+  $('back-to-list').hidden = i !== 5;
+  if (list) {
+    listTasks();
+    markProgress();
+    save();
+    return;
+  }
+  $('workspace').dataset.stage = i;
+  $('workspace').classList.toggle('editing', i === 4);
+  $('chapter').textContent = intro ? 'Übersicht' : i === 5 ? levels[Math.floor(practice.indexOf(labTask()) / 2)] + ' · Aufgabe ' + (practice.indexOf(labTask()) + 1)
+    : 'Schritt ' + (i + 1) + ' von 5';
+  $('question').textContent = intro ? 'Was ist ein Von-Neumann-Rechner?' : i === 5 ? labTask().title : lessons[i][0];
+  $('context').textContent = intro
+    ? 'Das ist ein Modell dafür, wie ein Computer arbeitet. Im selben Speicher liegen Daten und die Befehle eines Programms. Das Steuerwerk holt die Befehle der Reihe nach und lässt sie ausführen.'
+    : i === 5 ? labTask().text : lessons[i][1];
+  $('record').hidden = intro || i >= 4;
+  $('sheet-number').textContent = 'Aufgabe ' + (i + 1);
+  $('hits').hidden = i !== 0 || n > 0;
+  $('again').hidden = i === 5 || (i < 4 && !n);
+  $('again').textContent = i >= 4 ? 'Zum Programmanfang' : 'Noch einmal';
+  $('glossary').innerHTML = glossary.filter(([from]) => intro || from <= i).map(([,name,meaning]) =>
+    '<dt>' + name + '</dt><dd>' + meaning + '</dd>').join('');
+  if (i === 5) $('glossary').innerHTML = labHelp.map(([cmd,meaning]) =>
+    '<dt>' + cmd + '</dt><dd>' + meaning + '</dd>').join('') + $('glossary').innerHTML;
+  if (i === 4) $('glossary').innerHTML += keys.map(key =>
+    '<dt>' + commands[key].name + '</dt><dd>' + commands[key].meaning + '</dd>').join('');
+  feedback();
+  $('activity').innerHTML = [overview,first,second,third,fourth,editor,labEditor][i + 1](n);
+  if ($('entry-number')) $('entry-number').value = state.entry;
+  if (i === 5) bindLab();
+  else if (i === 4) {
+    $('a').value = draft().a;
+    $('b').value = draft().b;
+    $('tip').open = draft().tip;
+    $('tip').ontoggle = event => {
+      if (event.target !== $('tip')) return;
+      draft().tip = event.target.open;
+      save();
+    };
+    drawEditor();
+  } else markProgress();
+  save();
+}
+
+function go(i, list = false) {
+  pauseLab();
+  if (list) state.choice = '';
+  state.stage = i;
+  draw();
+  ($('workspace').hidden ? $('practice-title') : $('question')).focus({ preventScroll: true });
+  document.querySelector('.steps').scrollIntoView({block:'start'});
+}
+function advance() {
+  state.progress[state.stage]++;
+  draw();
+  ($('activity').querySelector('button') || $('next')).focus({preventScroll:true});
+}
+function invalidate() {
+  draft().steps = 0;
+  draft().checked = false;
+  drawEditor();
+  save();
+}
+function edit(action, i) {
+  const code = draft().program;
+  const next = action === 'up' ? i - 1 : action === 'down' ? i + 1 : i;
+  if (action === 'remove') code.splice(i,1);
+  else [code[i],code[next]] = [code[next],code[i]];
+  invalidate();
+  const li = $('program').children[Math.min(next,code.length - 1)];
+  (li?.querySelector('[data-edit="' + action + '"]:enabled') || li?.querySelector('button:enabled') ||
+    document.querySelector('.palette button')).focus({preventScroll:true});
+}
+function test(action) {
+  if (!draft().program.length) return feedback('Wähle zuerst einen Befehl für dein Programm.', 'error');
+  if (!numbers()) return feedback('Trage bei A und B je eine ganze Zahl von 0 bis 9 ein.', 'error');
+  draft().checked = action === 'check';
+  if (action === 'step') {
+    const previous = run(draft().program,...numbers(),draft().steps);
+    draft().steps = draft().steps === draft().program.length || previous.error ? 1 : draft().steps + 1;
+  } else draft().steps = draft().program.length;
+  drawEditor();
+  save();
+}
+
+document.querySelectorAll('.steps [data-stage]').forEach(tab => {
+  tab.onclick = () => go(Number(tab.dataset.stage), tab.dataset.stage === '5');
 });
+$('back-to-list').onclick = () => go(5, true);
+$('next').onclick = () => {
+  if (state.stage === 5) {
+    state.choice = practice[practice.indexOf(labTask()) + 1].id;
+    go(5);
+  } else go(state.stage + 1, state.stage === 4);
+};
+$('again').onclick = () => {
+  if (state.stage === 4) draft().steps = 0;
+  else {
+    state.progress[state.stage] = 0;
+    if (state.stage === 0) state.entry = '';
+    if (state.stage === 2) state.triple = false;
+  }
+  draw();
+  $('question').focus({preventScroll:true});
+};
+new ResizeObserver(connectUnits).observe(document.querySelector('.board'));
+window.addEventListener('resize', connectUnits);
+$('confirm').onclick = () => {
+  $('reset').close();
+  state = restore();
+  go(-1);
+};
+$('program').onclick = event => {
+  const btn = event.target.closest('[data-edit]');
+  if (btn) edit(btn.dataset.edit, Number(btn.dataset.index));
+};
+$('activity').oninput = event => {
+  const input = event.target;
+  if (input.id === 'entry-number') {
+    state.entry = input.value;
+    feedback();
+    save();
+  } else if (input.id === 'a' || input.id === 'b') {
+    draft()[input.id] = input.value;
+    invalidate();
+  }
+};
+$('activity').onsubmit = event => {
+  if (event.target.id !== 'read') return;
+  event.preventDefault();
+  if ($('entry-number').value !== '3') return feedback('Zähle die Basketbälle und gib die Anzahl als Ziffer ein.', 'error');
+  state.entry = '';
+  advance();
+};
+$('activity').onclick = event => {
+  const action = event.target.closest('[data-action]')?.dataset.action;
+  if (!action) return;
+  if (action === 'demo') {
+    state.intro = (state.intro + 1) % 4;
+    draw();
+    $('activity').querySelector('button').focus({preventScroll:true});
+    return;
+  }
+  if (action === 'forward') return advance();
+  if (action === 'wrong') {
+    const hints = ['Die 3 liegt in A. Schau nach, ob sie auch schon auf der Anzeige steht.',
+      'Das Speicherwerk bewahrt die 3 auf. Welches Werk verdoppelt sie?',
+      'Das Steuerwerk holt immer nur den aktuellen Befehl. Wo steht die ganze Liste?',
+      state.progress[3] === 2 ? 'Die Anzeigetafel zeigt Zahlen nur an. Wähle ein Speicherfach.'
+        : 'So würdest du die 6 in C überschreiben. Du brauchst die Summe.'];
+    feedback(hints[state.stage], 'error');
+  } else if (action === 'swap') {
+    state.triple = !state.triple;
+    state.progress[2] = 0;
+    draw();
+    $('activity').querySelector('button').focus();
+  } else if (action.startsWith('insert-')) {
+    if (draft().program.length >= 12) return feedback('Alle zwölf Zeilen sind belegt. Lösche einen Befehl mit ×.', 'error');
+    draft().program.push(action.slice(7));
+    invalidate();
+  } else test(action);
+};
+draw();

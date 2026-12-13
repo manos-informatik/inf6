@@ -21,105 +21,19 @@ const basketball = {
   total: (a, b) => 2 * a + 3 * b
 };
 
-const practice = [
-  {
-    name: 'Fehlersuche',
-    title: 'Wo fehlen die Punkte?',
-    text: 'Jeder Treffer zählt zwei Punkte. B enthält die fertigen Bonuspunkte. Im Programm fehlt ein Befehl. Ergänze ihn an der richtigen Stelle.',
-    labels: ['Anzahl der Treffer', 'Bonuspunkte'],
-    example: 'Bei 3 Treffern und 5 Bonuspunkten soll die Anzeige <strong>11 Punkte</strong> zeigen.',
-    instruction: 'Führe das Programm zuerst schrittweise aus. Füge den fehlenden Befehl hinzu und verschiebe ihn mit ↑.',
-    tip: 'Beobachte Fach C nach „Lade B“. Wann greift das Programm wieder auf den Wert in C zu?',
-    initial: ['a','x2','put','b','out'],
-    trial: [3, 5],
-    total: (a, b) => 2 * a + b
-  },
-  {
-    name: 'Doppelrunde',
-    title: 'Doppelte Punkte',
-    text: 'In A und B stehen die Punkte aus zwei Runden. Addiere sie und verdopple anschließend die Summe. Gib das Ergebnis einmal aus.',
-    labels: ['Runde 1', 'Runde 2'],
-    example: 'Bei 4 und 3 Punkten erhält dein Team nach dem Verdoppeln <strong>14 Punkte</strong>.',
-    tip: 'Du kannst auch eine Zahl in C sichern, mit der du noch nicht gerechnet hast.',
-    trial: [4, 3],
-    total: (a, b) => (a + b) * 2
-  },
-  {
-    name: 'Schulfest',
-    title: 'Wie viele Muffins sind es?',
-    text: 'Eine große Schachtel enthält sechs Muffins, eine kleine drei. Gib die Gesamtzahl der Muffins einmal aus.',
-    labels: ['Große Schachteln', 'Kleine Schachteln'],
-    example: '2 große und 3 kleine Schachteln enthalten <strong>21 Muffins</strong>.',
-    tip: 'Es gibt keinen Befehl „Mal 6“. Was passiert, wenn du eine Zahl zuerst verdoppelst und dann verdreifachst?',
-    trial: [2, 3],
-    total: (a, b) => 6 * a + 3 * b
-  },
-  {
-    name: 'Knobelaufgabe',
-    title: 'Fünf Karten pro Packung',
-    text: 'In jeder Packung stecken fünf Sammelkarten. Dazu kommen lose Karten. Gib die Gesamtzahl der Karten einmal aus.',
-    labels: ['Packungen', 'Lose Karten'],
-    example: '3 Packungen und 2 lose Karten ergeben <strong>17 Karten</strong>.',
-    tip: 'Die fünffache Zahl ist die vierfache Zahl plus die ursprüngliche Zahl. Du darfst C danach für ein neues Ergebnis verwenden.',
-    trial: [3, 2],
-    total: (a, b) => 5 * a + b
-  }
-];
-const task = () => state.stage === 5 ? practice[state.choice] : basketball;
-const draft = () => state.stage === 5 ? state.exercises[state.choice] : state.main;
+const task = () => basketball;
+const draft = () => state.main;
 const shown = n => n ?? '–';
 const $ = id => document.getElementById(id);
-const storageKey = 'inf6-von-neumann-punkte-v1';
+const storageKey = 'inf6-von-neumann-punkte-v2';
 
-function run(program, a, b, steps = program.length) {
-  const m = { a, b, c: null, acc: null, out: null, writes: 0, pos: 0,
-    active: [], trace: '', error: '' };
-  for (const op of program.slice(0, steps)) {
-    const n = m.acc;
-    if (op !== 'a' && op !== 'b' && n === null) {
-      m.error = 'Das Rechenwerk ist leer. Lade zuerst eine Zahl.';
-    } else if (op === 'add' && m.c === null) {
-      m.error = 'Fach C ist noch leer. Sichere dort zuerst ein Ergebnis.';
-    }
-    if (m.error) {
-      m.active = [op === 'add' && m.c === null ? 'memory' : 'alu'];
-      m.trace = 'Stopp in Zeile ' + (m.pos + 1) + ' · ' + m.error;
-      break;
-    }
-    m.pos++;
-    switch (op) {
-      case 'a':
-      case 'b':
-        m.acc = m[op];
-        m.active = ['memory', 'alu'];
-        m.trace = 'Fach ' + op.toUpperCase() + ' → Rechenwerk · Die ' + m.acc + ' wird kopiert.';
-        break;
-      case 'x2':
-      case 'x3': {
-        const factor = op === 'x2' ? 2 : 3;
-        m.acc *= factor;
-        m.active = ['alu'];
-        m.trace = 'Rechenwerk · ' + n + ' × ' + factor + ' = ' + m.acc;
-        break;
-      }
-      case 'put':
-        m.c = n;
-        m.active = ['alu', 'memory'];
-        m.trace = 'Rechenwerk → Fach C · Die ' + n + ' bleibt in C erhalten.';
-        break;
-      case 'add':
-        m.acc += m.c;
-        m.active = ['memory', 'alu'];
-        m.trace = 'Fach C → Rechenwerk · ' + n + ' + ' + m.c + ' = ' + m.acc;
-        break;
-      case 'out':
-        m.out = n;
-        m.writes++;
-        m.active = ['alu', 'display'];
-        m.trace = 'Rechenwerk → Ausgabewerk · Die Anzeige zeigt ' + n + '.';
-        break;
-    }
-  }
+const instructions = {a:'ld a', b:'ld b', x2:'mul 2', x3:'mul 3', put:'st c', add:'add c', out:'out akku'};
+function run(program,a,b,steps = program.length, fetched = false) {
+  const code = Machine.parse(program.map(key => instructions[key]).join('\n'));
+  code.forEach((op,i) => op.raw = commands[program[i]].name);
+  const m = Machine.run(code,{initial:{a,b}, phases:steps * 2 + Number(fetched)});
+  m.writes = m.output.length;
+  m.out = m.output.at(-1);
   return m;
 }
 
@@ -127,14 +41,19 @@ const lessons = [
   ['Wo bleibt die Zahl?', 'Beim Basketball hat dein Team dreimal getroffen. Gib die Anzahl der Treffer ein.'],
   ['Wer macht daraus Punkte?', 'Jeder Treffer zählt zwei Punkte. Die 3 liegt schon in Fach A. Führe die Befehle selbst aus.'],
   ['Wer holt den nächsten Befehl?', 'Diesmal sind es vier Treffer. Im Speicher liegt jetzt auch ein Programm. Das Steuerwerk holt immer einen Befehl und lässt ihn ausführen.'],
-  ['Wie rettest du die 6?', 'Drei Treffer zählen je zwei Punkte. Dazu kommen fünf Bonuspunkte in B. Das Rechenwerk hat nur Platz für eine Arbeitszahl.'],
+  ['Wie rettest du die 6?', 'Drei Treffer zählen je zwei Punkte. Dazu kommen fünf Bonuspunkte in B. Im Akku ist nur Platz für eine Arbeitszahl.'],
   ['Wie viele Punkte hat dein Team?', 'Das Spiel ist vorbei. Die Zweier und Dreier wurden schon getrennt gezählt. Berechne die Punkte für beide Gruppen und gib die Summe einmal aus.']
 ];
 const glossary = [
   [0, 'Eingabewerk', 'Nimmt Daten an, zum Beispiel die Zahl, die du eintippst.'],
-  [0, 'Speicherwerk', 'Bewahrt Zahlen in Fächern auf. Ein Buchstabe gibt an, welches Fach du meinst.'],
+  [0, 'Speicherwerk', 'Speichert Daten und die Befehle des Programms. Die Buchstaben bezeichnen hier die Fächer für Zahlen.'],
   [0, 'Ausgabewerk', 'Gibt ein Ergebnis nach außen weiter, zum Beispiel an eine Anzeigetafel.'],
-  [1, 'Rechenwerk', 'Rechnet mit der Arbeitszahl. Wenn du eine neue Zahl lädst, ersetzt sie die alte.'],
+  [1, 'Rechenwerk', 'Im Rechenwerk arbeiten der Akku und die ALU zusammen.'],
+  [1, 'Akku (Akkumulator)', 'Ein kleiner Speicher im Rechenwerk. Er merkt sich die Arbeitszahl, bis du sie durch einen neuen Wert ersetzt.'],
+  [1, 'ALU (arithmetisch-logische Einheit)', 'Die ALU rechnet und vergleicht Zahlen. In diesem Modell schreibt sie das Ergebnis einer Rechnung in den Akku.'],
+  [2, 'Befehlszähler', 'Zeigt die Nummer des nächsten Befehls. Bei „end“ bleibt der Zähler stehen. Ein Strich bedeutet, dass es keine nächste Zeile gibt.'],
+  [2, 'Befehlsregister', 'Zeigt den zuletzt geholten Befehl. Er bleibt hier stehen, während der Rechner ihn ausführt.'],
+  [2, 'Speicherfächer', 'Hier heißen die Plätze für Zahlen a bis h. Programm und Daten stehen im selben Speicher. Ein Strich kennzeichnet ein leeres Fach.'],
   [2, 'Steuerwerk', 'Holt den nächsten Befehl aus dem Speicher, entschlüsselt ihn und steuert die Ausführung.'],
   [2, 'Bus', 'Verbindet die Werke. Über diese Leitungen gelangen Befehle und Daten von einem Werk zum anderen.'],
   [2, 'Von-Neumann-Rechner', 'Programm und Daten liegen im selben Speicherwerk. Mit einem anderen Programm kann derselbe Rechner eine andere Aufgabe lösen.']
@@ -148,7 +67,7 @@ function loadProgram(saved, initial = []) {
   return { program, a: inputValue(saved?.a), b: inputValue(saved?.b),
     steps: bounded(saved?.steps, program.length), tip: saved?.tip === true, checked: saved?.checked === true };
 }
-function restore(saved = {}) {
+function restore(saved = {}, legacy = {}) {
   return {
     stage: Number.isInteger(saved.stage) && saved.stage >= -1 && saved.stage <= 5 ? saved.stage : -1,
     intro: bounded(saved.intro, 3),
@@ -157,11 +76,14 @@ function restore(saved = {}) {
     triple: saved.triple === true,
     // Im bisherigen Speicherformat lag Aufgabe 5 direkt im Hauptobjekt.
     main: loadProgram(saved.main ?? saved),
-    choice: bounded(saved.choice, practice.length - 1),
-    exercises: practice.map((exercise, i) => loadProgram(saved.exercises?.[i], exercise.initial))
+    choice: practice.some(t => t.id === saved.choice) ? saved.choice : '',
+    lab: newLab(saved.lab,legacy)
   };
 }
-let state = restore(Kurs.read(storageKey));
+const existing = Kurs.read(storageKey);
+const upgraded = !Object.keys(existing).length;
+let state = restore(upgraded ? Kurs.read('inf6-von-neumann-punkte-v1') : existing,
+  upgraded ? Kurs.read('tc6-von-neumann-state-v1').taskPrograms : {});
 const save = () => Kurs.save(storageKey, state);
 const feedback = (text = '', type = '') => Kurs.feedback($('feedback'), text, type);
 const button = (action, label, ghost = false) =>
@@ -171,42 +93,57 @@ const prompt = text => '<p class="prompt">' + text + '</p>';
 const numberField = (id, label) => '<label>' + label + '<input type="number" id="' + id +
   '" inputmode="numeric" min="0" max="9" step="1" placeholder="0–9"></label>';
 
-function setBoard(m, program = [], fetched = false) {
+function setBoard(m, program = []) {
   const stage = state.stage === -1 ? 2 : state.stage;
-  const editing = stage >= 4;
-  const controlled = stage >= 2;
-  const current = fetched || m.error ? m.pos : m.pos - 1;
-  $('program-area').hidden = !controlled;
-  $('control').hidden = !controlled;
+  const lab = stage === 5;
+  const full = stage >= 2;
+  const current = m.fetched ? m.pos : m.pos - 1;
+  const active = m.active.map(id => ['entry','display'].includes(id) ? 'io' : id);
+  $('program-area').hidden = !full;
+  $('control').hidden = !full;
   $('alu').hidden = stage === 0;
   document.querySelector('.processor').hidden = stage === 0;
-  $('bus').classList.toggle('named', controlled);
-  $('bus').classList.toggle('transfer', m.active.length > 1);
-  document.querySelectorAll('.unit').forEach(el => el.classList.toggle('active', m.active.includes(el.id)));
-  $('cells').innerHTML = (stage < 3 ? ['a'] : ['a','b','c']).map(id =>
-    '<div><b>' + id.toUpperCase() + '</b><strong>' + shown(m[id]) + '</strong></div>').join('');
-  $('acc').textContent = shown(m.acc);
-  $('out').textContent = shown(m.out);
-  $('incoming').textContent = stage === 0 ? (state.progress[0] ? 'Eingelesen' : 'Bereit')
-    : stage < 3 ? 'A = ' + m.a : m.a === null ? 'Bereit' : 'A = ' + m.a + ' · B = ' + m.b;
-  const values = ['A = ' + shown(m.a)];
-  if (stage >= 3) values.push('B = ' + shown(m.b), 'C = ' + shown(m.c));
-  if (stage > 0) values.push('Rechenwerk ' + shown(m.acc));
-  values.push('Anzeige ' + shown(m.out));
+  $('bus').classList.toggle('named', full);
+  $('bus').classList.toggle('transfer', active.length > 1);
+  document.querySelectorAll('.unit').forEach(el => el.classList.toggle('active', active.includes(el.id)));
+  for (const id of ['entry','display']) $(id).classList.toggle('transit',m.active.includes(id));
+  $('cells').replaceChildren();
+  const names = full ? Machine.cells : ['a'];
+  names.forEach(cell => {
+    const field = document.createElement('div');
+    field.classList.toggle('touched', cell === m.touched);
+    const key = document.createElement('b');
+    key.textContent = lab ? cell : cell.toUpperCase();
+    const value = document.createElement('strong');
+    value.textContent = Machine.fmt(m.memory[cell]);
+    field.append(key,value);
+    $('cells').append(field);
+  });
+  const result = m.output.length ? sequence(m.output) : '–';
+  $('acc').textContent = Machine.fmt(m.acc);
+  $('operation').textContent = m.alu;
+  $('out').textContent = result;
+  $('incoming').textContent = lab ? (m.waiting ? 'Zahl für ' + m.waiting + ' …' : m.used ? sequence(labWork().inputs) : 'bereit')
+    : stage === 0 ? (state.progress[0] ? '3 eingelesen' : 'bereit')
+    : m.memory.a == null ? 'bereit' : 'A = ' + m.memory.a + (m.memory.b == null ? '' : ' · B = ' + m.memory.b);
+  const values = stage >= 1 ? ['Akku ' + Machine.fmt(m.acc)] : ['A = ' + Machine.fmt(m.memory.a)];
+  if (full) values.unshift('Befehl ' + (m.ir || '–'));
+  values.push('Ausgabe ' + result);
   $('summary').textContent = values.join(' · ');
   $('trace').textContent = m.trace;
   requestAnimationFrame(connectUnits);
-  if (!controlled) return;
-  $('line').textContent = current < 0 ? 'Bereit' : 'Zeile ' + (current + 1) + (fetched ? ' geholt' : m.error ? ' gestoppt' : ' ausgeführt');
-  $('command').textContent = current < 0 ? '–' : commands[program[current]].name;
+  if (!full) return;
+  $('line').textContent = shown(m.pc);
+  $('command').textContent = m.ir || '–';
+  $('program-title').textContent = 'Programm';
   $('program').replaceChildren();
-  program.forEach((op, i) => {
+  program.forEach((op,i) => {
     const li = document.createElement('li');
     if (current === i) li.className = m.error ? 'fault' : 'current';
     const name = document.createElement('span');
-    name.textContent = commands[op].name;
+    name.textContent = lab ? op.raw : commands[op].name;
     li.append(name);
-    if (editing) {
+    if (stage === 4) {
       for (const [action, label, title] of [['up','↑','nach oben'], ['down','↓','nach unten'], ['remove','×','löschen']]) {
         const btn = document.createElement('button');
         btn.textContent = label;
@@ -219,35 +156,39 @@ function setBoard(m, program = [], fetched = false) {
     }
     $('program').append(li);
   });
+  if (lab) {
+    const line = $('program').children[current];
+    if (line) $('program').scrollTop = line.offsetTop - $('program').clientHeight / 2;
+  }
 }
 
-// Die Anschlüsse folgen der tatsächlichen Lage der Werke, auch im schmalen Layout.
+// Die Anschlüsse liegen auch bei einem schmalen Fenster am jeweiligen Werk.
 function connectUnits() {
   const box = document.querySelector('.board').getBoundingClientRect();
-  const pin = (id, edge) => {
-    const rect = $(id).getBoundingClientRect();
-    const x = edge === 'right' ? rect.right : rect.left + rect.width / 2;
-    const y = edge === 'right' ? rect.top + rect.height / 2 : rect[edge];
-    return [x - box.left, y - box.top];
-  };
-  const bus = $('bus').getBoundingClientRect();
-  const y = bus.top + bus.height / 2 - box.top;
-  const ends = [pin('entry','top'), pin('display','top')];
-  if (state.stage === 0 || state.stage === 1) {
-    ends.push(pin('memory','bottom'));
-    if (state.stage === 1) ends.push(pin('alu','bottom'));
+  if (!box.width) return;
+  const rect = id => $(id).getBoundingClientRect();
+  const mx = rect('memory');
+  const top = rect('io').top - box.top;
+  const x = box.width / 2;
+  const ports = [];
+  if (state.stage === 0) {
+    ports.push(['memory', x, mx.bottom - box.top]);
   } else {
-    const stacked = $('memory').getBoundingClientRect().bottom <= $('alu').getBoundingClientRect().top;
-    ends.push(pin('memory',stacked ? 'right' : 'bottom'), pin('control','right'), pin('alu','right'));
+    ports.push(['memory', mx.right - box.left, mx.top + mx.height / 2 - box.top]);
+    for (const id of ['control','alu']) {
+      const r = rect(id);
+      if (r.width) ports.push([id, r.left - box.left, r.top + r.height / 2 - box.top]);
+    }
   }
-  const right = box.width - 8;
-  const branches = ends.map(([x,top], i) => {
-    const side = i >= 2 && state.stage !== 0 && state.stage !== 1 && (i > 2 || x > box.width * .8);
-    return 'M' + x + ' ' + top + (side ? 'H' + right : '') + 'V' + y;
-  });
-  const start = Math.min(...ends.map(p=>p[0]));
-  const end = state.stage === 0 || state.stage === 1 ? Math.max(...ends.map(p=>p[0])) : right;
-  $('wires').setAttribute('d', branches.join(' ') + 'M' + start + ' ' + y + 'H' + end);
+  ports.push(['io',x,top]);
+  function wires(pins) {
+    if (pins.length < 2) return '';
+    const ys = pins.map(p => p[2]);
+    return 'M' + x + ' ' + Math.min(...ys) + 'V' + Math.max(...ys) +
+      pins.map(([,left,y]) => 'M' + left + ' ' + y + 'H' + x).join('');
+  }
+  $('wires').setAttribute('d',wires(ports));
+  $('flow').setAttribute('d',wires(ports.filter(([id]) => $(id).classList.contains('active'))));
 }
 
 function overview() {
@@ -275,7 +216,7 @@ function first(n) {
   m.trace = n === 0 ? 'Das Eingabewerk wartet auf deine Zahl.'
     : n < 3 ? 'Eingabewerk → Speicherwerk · Die 3 liegt in Fach A.'
     : 'Speicherwerk → Ausgabewerk · Jetzt erscheint die 3.';
-  if (n === 3) m.out = 3;
+  if (n === 3) m.output.push(3);
   setBoard(m);
   $('sheet').textContent = 'Verfolge den Weg der Zahl. Was ist vor dem Anzeigen noch leer?';
   if (n === 0) return '<form id="read" class="action-row" novalidate>' + numberField('entry-number','Treffer') +
@@ -293,7 +234,7 @@ function second(n) {
   setBoard(m);
   $('sheet').textContent = 'Beobachte nach jedem Befehl, was sich ändert. Ein Strich steht für ein leeres Feld.';
   if (n === 0) return prompt('Kopiere die Trefferzahl ins Rechenwerk.') + row(button('forward','Lade A'));
-  if (n === 1) return prompt('Die 3 ist jetzt die Arbeitszahl. Was ergibt das Doppelte?') + row(button('forward','Mal 2'));
+  if (n === 1) return prompt('Der Akku merkt sich die 3. Die ALU rechnet damit. Was ergibt das Doppelte?') + row(button('forward','Mal 2'));
   if (n === 2) return prompt('Warum steht in Fach A immer noch die 3?') +
     row(button('forward','Das Rechenwerk rechnet mit einer Kopie.',true) + button('wrong','Das Speicherwerk hat falsch gerechnet.',true));
   if (n === 3) return prompt('Die 6 ist berechnet. Zeige dem Publikum das Ergebnis.') + row(button('forward','Ausgeben'));
@@ -304,17 +245,13 @@ function second(n) {
 function third(n) {
   const program = ['a', state.triple ? 'x3' : 'x2', 'out'];
   const fetched = n < 6 && n % 2 === 1;
-  const m = run(program, 4, null, Math.floor(n / 2));
+  const m = run(program, 4, null, Math.floor(n / 2), fetched);
   if (!n) m.trace = 'Im Speicher stehen die Zahl 4 und drei Befehle.';
-  if (fetched) {
-    m.active = ['memory','control'];
-    m.trace = 'Speicherwerk → Steuerwerk · ' + commands[program[m.pos]].name + ' kommt über den Bus.';
-  }
-  setBoard(m, program, fetched);
-  $('sheet').textContent = 'Beobachte beim Holen den Bus. Zeige im Speicher auf einen Befehl und einen Datenwert.';
+  setBoard(m, program);
+  $('sheet').textContent = 'Vergleiche Zähler und Register. Der Zähler zeigt auf den nächsten Befehl, das Register enthält den gerade geholten.';
   if (n < 6) {
     const op = commands[program[m.pos]];
-    return prompt(fetched ? '' + op.meaning : 'Welcher Befehl kommt als Nächstes? Lies Zeile ' + (m.pos + 1) + '.') +
+    return prompt(fetched ? 'Im Befehlsregister steht „' + op.name + '“. ' + op.meaning : 'Welcher Befehl kommt als Nächstes? Lies Zeile ' + (m.pos + 1) + '.') +
       row(button('forward', fetched ? 'Befehl ausführen' : 'Befehl holen'));
   }
   if (n === 6) return prompt('Wo lagen die Zahl 4 und der Befehl „' + commands[program[1]].name + '“ vor dem Start?') +
@@ -406,7 +343,7 @@ function completed(work, exercise) {
 function markProgress() {
   const done = goals.map((goal, i) => state.progress[i] === goal);
   done.push(completed(state.main, basketball));
-  const extras = practice.map((t, i) => completed(state.exercises[i], t));
+  const extras = practice.map(passed);
   done.push(extras.every(Boolean));
   document.querySelectorAll('.steps [data-stage]').forEach(tab => {
     const i = Number(tab.dataset.stage);
@@ -415,12 +352,9 @@ function markProgress() {
     else tab.removeAttribute('aria-current');
     if (i >= 0 && i < 5) tab.querySelector('b').textContent = done[i] ? '✓' : i + 1;
   });
-  document.querySelectorAll('#practice button').forEach((btn, i) => {
-    btn.classList.toggle('done',extras[i]);
-    btn.setAttribute('aria-pressed', i === state.choice);
-  });
   const stage = state.stage;
-  $('next').hidden = stage === 5 ? !extras[state.choice] || state.choice === practice.length - 1
+  const index = practice.findIndex(t => t.id === state.choice);
+  $('next').hidden = stage === 5 ? index < 0 || !extras[index] || index === practice.length - 1
     : stage !== -1 && !done[stage];
   $('next').textContent = stage === -1 ? 'Zum Einlesen →' : stage === 4 ? 'Weitere Aufgaben →'
     : stage === 5 ? 'Nächste Aufgabe →' : 'Weiter →';
@@ -430,28 +364,40 @@ function draw() {
   const i = state.stage;
   const n = state.progress[i];
   const intro = i === -1;
-  $('practice').hidden = i !== 5;
+  const list = i === 5 && !state.choice;
+  $('practice').hidden = !list;
+  $('workspace').hidden = list;
+  $('back-to-list').hidden = i !== 5;
+  if (list) {
+    listTasks();
+    markProgress();
+    save();
+    return;
+  }
   $('workspace').dataset.stage = i;
-  $('workspace').classList.toggle('editing', i >= 4);
-  $('chapter').textContent = intro ? 'Übersicht' : i === 5 ? 'Zusatzaufgabe ' + (state.choice + 1) + ' von ' + practice.length
+  $('workspace').classList.toggle('editing', i === 4);
+  $('chapter').textContent = intro ? 'Übersicht' : i === 5 ? levels[Math.floor(practice.indexOf(labTask()) / 2)] + ' · Aufgabe ' + (practice.indexOf(labTask()) + 1)
     : 'Schritt ' + (i + 1) + ' von 5';
-  $('question').textContent = intro ? 'Was ist ein Von-Neumann-Rechner?' : i === 5 ? task().title : lessons[i][0];
+  $('question').textContent = intro ? 'Was ist ein Von-Neumann-Rechner?' : i === 5 ? labTask().title : lessons[i][0];
   $('context').textContent = intro
     ? 'Das ist ein Modell dafür, wie ein Computer arbeitet. Im selben Speicher liegen Daten und die Befehle eines Programms. Das Steuerwerk holt die Befehle der Reihe nach und lässt sie ausführen.'
-    : i === 5 ? task().text : lessons[i][1];
+    : i === 5 ? labTask().text : lessons[i][1];
   $('record').hidden = intro || i >= 4;
   $('sheet-number').textContent = 'Aufgabe ' + (i + 1);
   $('hits').hidden = i !== 0 || n > 0;
-  $('again').hidden = i < 4 && !n;
+  $('again').hidden = i === 5 || (i < 4 && !n);
   $('again').textContent = i >= 4 ? 'Zum Programmanfang' : 'Noch einmal';
   $('glossary').innerHTML = glossary.filter(([from]) => intro || from <= i).map(([,name,meaning]) =>
     '<dt>' + name + '</dt><dd>' + meaning + '</dd>').join('');
-  if (i >= 4) $('glossary').innerHTML += keys.map(key =>
+  if (i === 5) $('glossary').innerHTML = labHelp.map(([cmd,meaning]) =>
+    '<dt>' + cmd + '</dt><dd>' + meaning + '</dd>').join('') + $('glossary').innerHTML;
+  if (i === 4) $('glossary').innerHTML += keys.map(key =>
     '<dt>' + commands[key].name + '</dt><dd>' + commands[key].meaning + '</dd>').join('');
   feedback();
-  $('activity').innerHTML = [overview,first,second,third,fourth,editor,editor][i + 1](n);
+  $('activity').innerHTML = [overview,first,second,third,fourth,editor,labEditor][i + 1](n);
   if ($('entry-number')) $('entry-number').value = state.entry;
-  if (i >= 4) {
+  if (i === 5) bindLab();
+  else if (i === 4) {
     $('a').value = draft().a;
     $('b').value = draft().b;
     $('tip').open = draft().tip;
@@ -465,10 +411,12 @@ function draw() {
   save();
 }
 
-function go(i) {
+function go(i, list = false) {
+  pauseLab();
+  if (list) state.choice = '';
   state.stage = i;
   draw();
-  $('question').focus({ preventScroll: true });
+  ($('workspace').hidden ? $('practice-title') : $('question')).focus({ preventScroll: true });
   document.querySelector('.steps').scrollIntoView({block:'start'});
 }
 function advance() {
@@ -505,26 +453,17 @@ function test(action) {
 }
 
 document.querySelectorAll('.steps [data-stage]').forEach(tab => {
-  tab.onclick = () => go(Number(tab.dataset.stage));
+  tab.onclick = () => go(Number(tab.dataset.stage), tab.dataset.stage === '5');
 });
-practice.forEach((exercise, i) => {
-  const btn = document.createElement('button');
-  btn.className = 'btn ghost';
-  btn.textContent = (i + 1) + ' · ' + exercise.name;
-  btn.onclick = () => {
-    state.choice = i;
-    go(5);
-  };
-  $('practice').append(btn);
-});
+$('back-to-list').onclick = () => go(5, true);
 $('next').onclick = () => {
   if (state.stage === 5) {
-    state.choice++;
+    state.choice = practice[practice.indexOf(labTask()) + 1].id;
     go(5);
-  } else go(state.stage + 1);
+  } else go(state.stage + 1, state.stage === 4);
 };
 $('again').onclick = () => {
-  if (state.stage >= 4) draft().steps = 0;
+  if (state.stage === 4) draft().steps = 0;
   else {
     state.progress[state.stage] = 0;
     if (state.stage === 0) state.entry = '';
@@ -556,6 +495,7 @@ $('activity').oninput = event => {
   }
 };
 $('activity').onsubmit = event => {
+  if (event.target.id !== 'read') return;
   event.preventDefault();
   if ($('entry-number').value !== '3') return feedback('Zähle die Basketbälle und gib die Anzahl als Ziffer ein.', 'error');
   state.entry = '';

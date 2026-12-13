@@ -1,6 +1,4 @@
 .icons { position: absolute; }
-.crumbs a:last-child { margin-left: auto; color: var(--primary); }
-.crumbs a:last-child::before { display: none; }
 .hero-inner { min-height: 115px; padding-block: 1rem; }
 .hero-inner .mascot { width: 84px; }
 .container { padding-top: 1rem; }
@@ -145,7 +143,11 @@ input[type=number] { width: 5rem; text-align: center; }
 .palette, #test-results { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; }
 .palette .btn { font-family: var(--code); padding-inline: .4rem; }
 .palette .btn:last-child { grid-column: 1 / -1; }
-.inputs { margin: 1.15rem 0; gap: .85rem; }
+.inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.inputs label { flex-direction: column; text-align: center; gap: .35rem; }
+.example { margin: 1rem 0; padding: .65rem .85rem; background: var(--inset); border-radius: 10px; }
+.example strong { color: var(--accent); white-space: nowrap; }
+[data-stage="4"] .palette { margin-bottom: 1rem; }
 #test-results span { padding: .35rem .5rem; background: var(--inset); font-size: .9rem; border-radius: 8px; border: 1px solid; }
 #test-results:not(:empty), #tip { margin-top: 1rem; }
 #tip summary { padding: .6rem 0; min-height: 44px; color: var(--primary); }
@@ -195,7 +197,7 @@ input[type=number] { width: 5rem; text-align: center; }
   #command, #incoming { font-size: .88rem; }
   .palette .btn { font-size: .86rem; }
   #record { grid-template-columns: minmax(0,1fr); gap: .2rem; font-size: .9rem; }
-  .inputs label { flex-direction: column; gap: .2rem; }
+  .inputs label { font-size: .9rem; }
 }
 @media (max-width: 385px) {
   .steps button { flex-direction: column; }

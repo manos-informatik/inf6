@@ -76,7 +76,7 @@ const lessons = [
   ['Wer macht daraus Punkte?', 'Jeder Treffer zählt zwei Punkte. Die 3 liegt schon in Fach A. Führe die Befehle selbst aus.'],
   ['Wer holt den nächsten Befehl?', 'Diesmal sind es vier Treffer. Im Speicher liegt jetzt auch ein Programm. Das Steuerwerk holt immer einen Befehl und lässt ihn ausführen.'],
   ['Wie rettest du die 6?', 'Drei Treffer zählen je zwei Punkte. Dazu kommen fünf Bonuspunkte in B. Das Rechenwerk hat nur Platz für eine Arbeitszahl.'],
-  ['Baue den Punktezähler', 'Jeder Treffer aus der Nähe (A) zählt 2 Punkte, jeder aus der Ferne (B) zählt 3. Gib die Gesamtpunktzahl genau einmal aus.']
+  ['Wie viele Punkte hat dein Team?', 'Das Spiel ist vorbei. Die Zweier und Dreier wurden schon getrennt gezählt. Berechne die Punkte für beide Gruppen und gib die Summe einmal aus.']
 ];
 const glossary = [
   [0, 'Eingabewerk', 'Nimmt Daten an, zum Beispiel die Zahl, die du eintippst.'],
@@ -204,7 +204,7 @@ function first(n) {
     : 'Speicherwerk → Ausgabewerk · Jetzt erscheint die 3.';
   if (n === 3) m.out = 3;
   setBoard(m);
-  $('sheet').textContent = 'Zeichne den Weg der Zahl. Was ist vor dem Anzeigen noch leer?';
+  $('sheet').textContent = 'Verfolge den Weg der Zahl. Was ist vor dem Anzeigen noch leer?';
   if (n === 0) return '<form id="read" class="action-row" novalidate>' + numberField('entry-number','Treffer') +
     '<button class="btn">Einlesen</button></form>';
   if (n === 1) return prompt('Die Eingabe ist weg. Was sieht das Publikum jetzt auf der Anzeigetafel?') +
@@ -218,7 +218,7 @@ function second(n) {
   const m = run(['a','x2','out'], 3, null, [0,1,2,2,3][n]);
   if (!n) m.trace = 'Speicherwerk · Die 3 wartet in Fach A.';
   setBoard(m);
-  $('sheet').textContent = 'Notiere nach jedem Befehl, was sich ändert. Ein Strich steht für ein leeres Feld.';
+  $('sheet').textContent = 'Beobachte nach jedem Befehl, was sich ändert. Ein Strich steht für ein leeres Feld.';
   if (n === 0) return prompt('Kopiere die Trefferzahl ins Rechenwerk.') + row(button('forward','Lade A'));
   if (n === 1) return prompt('Die 3 ist jetzt die Arbeitszahl. Was ergibt das Doppelte?') + row(button('forward','Mal 2'));
   if (n === 2) return prompt('Warum steht in Fach A immer noch die 3?') +
@@ -238,7 +238,7 @@ function third(n) {
     m.trace = 'Speicherwerk → Steuerwerk · ' + commands[program[m.pos]].name + ' kommt über den Bus.';
   }
   setBoard(m, program, fetched);
-  $('sheet').textContent = 'Beobachte beim Holen den Bus. Trage auf dem Blatt einen Befehl und einen Datenwert ein.';
+  $('sheet').textContent = 'Beobachte beim Holen den Bus. Zeige im Speicher auf einen Befehl und einen Datenwert.';
   if (n < 6) {
     const op = commands[program[m.pos]];
     return prompt(fetched ? '' + op.meaning : 'Welcher Befehl kommt als Nächstes? Lies Zeile ' + (m.pos + 1) + '.') +
@@ -254,7 +254,7 @@ function fourth(n) {
   const program = n < 2 ? ['a','x2','b'] : ['a','x2','put','b','add','out'];
   const m = run(program, 3, 5, [2,3,2,3,4,5,6][n]);
   setBoard(m, program);
-  $('sheet').textContent = 'Notiere, wann die 6 verloren geht und in welchem Fach du sie retten kannst.';
+  $('sheet').textContent = 'Wann geht die 6 verloren? In welchem Fach kannst du sie sichern?';
   if (n === 0) return prompt('Die ersten zwei Befehle sind fertig. Was passiert mit der 6, wenn du B lädst? Vermute zuerst.') + row(button('forward','Lade B'));
   if (n === 1) return prompt('Die 5 hat die 6 ersetzt. Gehe einen Schritt zurück und ergänze einen Befehl.') + row(button('forward','Zurück zur 6'));
   if (n === 2) return prompt('Wie bleibt die 6 im Rechner verfügbar, auch wenn du gleich B lädst?') +
@@ -268,14 +268,15 @@ function fourth(n) {
 }
 
 function editor() {
-  $('sheet').textContent = 'Plane die Befehle auf dem Blatt. Teste mit A = 3 und B = 1. Probiere dann andere Trefferzahlen.';
-  return prompt('Klicke Befehle in deiner Reihenfolge an. Mit ↑ und ↓ verschiebst du sie im Speicher.') +
+  return '<div class="inputs">' +
+    numberField('a','A · Anzahl der Zweier') + numberField('b','B · Anzahl der Dreier') + '</div>' +
+    '<p class="example">4 Zweier und 2 Dreier ergeben <strong>4 × 2 + 2 × 3 = 14 Punkte</strong>. Die Reihenfolge der Treffer spielt keine Rolle.</p>' +
+    prompt('Baue dein Programm mit den Befehlen. Verschiebe sie bei Bedarf mit ↑ und ↓.') +
     '<div class="palette">' + keys.map(op => button('insert-' + op, commands[op].name, true)).join('') + '</div>' +
     '<p id="preview" aria-live="polite"></p>' +
-    '<div class="action-row inputs">' + numberField('a','A · Zweier') + numberField('b','B · Dreier') + '</div>' +
     row(button('step','Einzelschritt',true) + button('start','Ausführen') + button('check','4 Tests starten',true)) +
     '<div id="test-results"></div>' +
-    '<details id="tip"><summary>Ich brauche einen Tipp</summary><p>Berechne den Wert der Zweier und sichere ihn. Wie kannst du jetzt die Dreier berechnen, ohne das erste Ergebnis zu verlieren?</p></details>';
+    '<details id="tip"><summary>Ich brauche einen Tipp</summary><p>Jeder Zweier zählt 2 Punkte, jeder Dreier 3. Berechne die Punkte für eine Gruppe und sichere sie in C. Wie kannst du die Punkte der anderen Gruppe dazuzählen?</p></details>';
 }
 
 function evaluateProgram() {
@@ -296,7 +297,7 @@ function numbers() {
 function drawEditor() {
   const data = numbers();
   const m = run(state.program, ...(data || [null,null]), data ? state.steps : 0);
-  if (!m.pos && !m.error) m.trace = data ? 'Daten eingelesen. Dein Programm beginnt in Zeile 1.' : 'Gib zwei Trefferzahlen ein und wähle deine Befehle.';
+  if (!m.pos && !m.error) m.trace = data ? 'Daten eingelesen. Dein Programm beginnt in Zeile 1.' : 'Teste zuerst mit A = 4 und B = 2. Probiere dann andere Trefferzahlen.';
   setBoard(m, state.program);
   $('preview').textContent = state.program.length ? state.program.map(op => commands[op].name).join(' → ') : '';
   const results = state.checked ? evaluateProgram() : [];
@@ -342,6 +343,7 @@ function draw() {
   $('chapter').textContent = 'Schritt ' + (i + 1) + ' von 5';
   $('question').textContent = lessons[i][0];
   $('context').textContent = lessons[i][1];
+  $('record').hidden = i === 4;
   $('sheet-number').textContent = 'Aufgabe ' + (i + 1);
   $('hits').hidden = i !== 0 || n > 0;
   $('again').hidden = i !== 4 && !n;

@@ -1,6 +1,6 @@
 'use strict';
 
-// Alle fünf Versuche benutzen dieselbe Maschine. Ein leerer Platz ist keine Null.
+// Alle Aufgaben benutzen dieselbe Maschine. Ein leerer Platz ist keine Null.
 const commands = {
   a:   { name: 'Lade A', meaning: 'Kopiere A ins Rechenwerk.' },
   b:   { name: 'Lade B', meaning: 'Kopiere B ins Rechenwerk.' },
@@ -13,8 +13,60 @@ const commands = {
 const keys = Object.keys(commands);
 const goals = [3, 4, 7, 6];
 const tests = [[3, 1], [0, 4], [5, 0], [2, 3]];
-const total = (a, b) => 2 * a + 3 * b;
-const score = n => n === 1 ? '1 Punkt' : n + ' Punkte';
+const basketball = {
+  labels: ['Anzahl der Zweier', 'Anzahl der Dreier'],
+  example: '4 Zweier und 2 Dreier ergeben <strong>4 × 2 + 2 × 3 = 14 Punkte</strong>. Die Reihenfolge der Treffer spielt keine Rolle.',
+  tip: 'Jeder Zweier zählt 2 Punkte, jeder Dreier 3. Berechne die Punkte für eine Gruppe und sichere sie in C. Wie kannst du die Punkte der anderen Gruppe dazuzählen?',
+  trial: [4, 2],
+  total: (a, b) => 2 * a + 3 * b
+};
+
+const practice = [
+  {
+    name: 'Fehlersuche',
+    title: 'Wo fehlen die Punkte?',
+    text: 'Jeder Treffer zählt zwei Punkte. B enthält die fertigen Bonuspunkte. Im Programm fehlt ein Befehl. Ergänze ihn an der richtigen Stelle.',
+    labels: ['Anzahl der Treffer', 'Bonuspunkte'],
+    example: 'Bei 3 Treffern und 5 Bonuspunkten soll die Anzeige <strong>11 Punkte</strong> zeigen.',
+    instruction: 'Führe das Programm zuerst schrittweise aus. Füge den fehlenden Befehl hinzu und verschiebe ihn mit ↑.',
+    tip: 'Beobachte Fach C nach „Lade B“. Wann greift das Programm wieder auf den Wert in C zu?',
+    initial: ['a','x2','put','b','out'],
+    trial: [3, 5],
+    total: (a, b) => 2 * a + b
+  },
+  {
+    name: 'Doppelrunde',
+    title: 'Doppelte Punkte',
+    text: 'In A und B stehen die Punkte aus zwei Runden. Addiere sie und verdopple anschließend die Summe. Gib das Ergebnis einmal aus.',
+    labels: ['Runde 1', 'Runde 2'],
+    example: 'Bei 4 und 3 Punkten erhält dein Team nach dem Verdoppeln <strong>14 Punkte</strong>.',
+    tip: 'Du kannst auch eine Zahl in C sichern, mit der du noch nicht gerechnet hast.',
+    trial: [4, 3],
+    total: (a, b) => (a + b) * 2
+  },
+  {
+    name: 'Schulfest',
+    title: 'Wie viele Muffins sind es?',
+    text: 'Eine große Schachtel enthält sechs Muffins, eine kleine drei. Gib die Gesamtzahl der Muffins einmal aus.',
+    labels: ['Große Schachteln', 'Kleine Schachteln'],
+    example: '2 große und 3 kleine Schachteln enthalten <strong>21 Muffins</strong>.',
+    tip: 'Es gibt keinen Befehl „Mal 6“. Was passiert, wenn du eine Zahl zuerst verdoppelst und dann verdreifachst?',
+    trial: [2, 3],
+    total: (a, b) => 6 * a + 3 * b
+  },
+  {
+    name: 'Knobelaufgabe',
+    title: 'Fünf Karten pro Packung',
+    text: 'In jeder Packung stecken fünf Sammelkarten. Dazu kommen lose Karten. Gib die Gesamtzahl der Karten einmal aus.',
+    labels: ['Packungen', 'Lose Karten'],
+    example: '3 Packungen und 2 lose Karten ergeben <strong>17 Karten</strong>.',
+    tip: 'Die fünffache Zahl ist die vierfache Zahl plus die ursprüngliche Zahl. Du darfst C danach für ein neues Ergebnis verwenden.',
+    trial: [3, 2],
+    total: (a, b) => 5 * a + b
+  }
+];
+const task = () => state.stage === 5 ? practice[state.choice] : basketball;
+const draft = () => state.stage === 5 ? state.exercises[state.choice] : state.main;
 const shown = n => n ?? '–';
 const $ = id => document.getElementById(id);
 const storageKey = 'inf6-von-neumann-punkte-v1';
@@ -87,27 +139,29 @@ const glossary = [
   [2, 'Bus', 'Verbindet die Werke. Über diese Leitungen gelangen Befehle und Daten von einem Werk zum anderen.'],
   [2, 'Von-Neumann-Rechner', 'Programm und Daten liegen im selben Speicherwerk. Mit einem anderen Programm kann derselbe Rechner eine andere Aufgabe lösen.']
 ];
-function fresh() {
-  return { stage: 0, progress: [0, 0, 0, 0], entry: '', triple: false, program: [],
-    a: '', b: '', steps: 0, checked: false, tip: false };
+const bounded = (n, max) => Number.isInteger(n) && n >= 0 && n <= max ? n : 0;
+const inputValue = value => typeof value === 'string' && /^\d$/.test(value) ? value : '';
+
+function loadProgram(saved, initial = []) {
+  const program = Array.isArray(saved?.program)
+    ? saved.program.filter(op => keys.includes(op)).slice(0, 12) : [...initial];
+  return { program, a: inputValue(saved?.a), b: inputValue(saved?.b),
+    steps: bounded(saved?.steps, program.length), tip: saved?.tip === true, checked: saved?.checked === true };
 }
-function restore() {
-  const saved = Kurs.read(storageKey);
-  const s = fresh();
-  const bounded = (n, max) => Number.isInteger(n) && n >= 0 && n <= max ? n : 0;
-  s.stage = bounded(saved.stage, 4);
-  s.progress = goals.map((max, i) => bounded(saved.progress?.[i], max));
-  for (const field of ['a','b','entry']) {
-    if (typeof saved[field] === 'string' && /^\d{0,2}$/.test(saved[field])) s[field] = saved[field];
-  }
-  if (Array.isArray(saved.program)) s.program = saved.program.filter(op => keys.includes(op)).slice(0, 12);
-  s.steps = bounded(saved.steps, s.program.length);
-  s.triple = saved.triple === true;
-  s.tip = saved.tip === true;
-  s.checked = saved.checked === true;
-  return s;
+function restore(saved = {}) {
+  return {
+    stage: Number.isInteger(saved.stage) && saved.stage >= -1 && saved.stage <= 5 ? saved.stage : -1,
+    intro: bounded(saved.intro, 3),
+    progress: goals.map((max, i) => bounded(saved.progress?.[i], max)),
+    entry: inputValue(saved.entry),
+    triple: saved.triple === true,
+    // Im bisherigen Speicherformat lag Aufgabe 5 direkt im Hauptobjekt.
+    main: loadProgram(saved.main ?? saved),
+    choice: bounded(saved.choice, practice.length - 1),
+    exercises: practice.map((exercise, i) => loadProgram(saved.exercises?.[i], exercise.initial))
+  };
 }
-let state = restore();
+let state = restore(Kurs.read(storageKey));
 const save = () => Kurs.save(storageKey, state);
 const feedback = (text = '', type = '') => Kurs.feedback($('feedback'), text, type);
 const button = (action, label, ghost = false) =>
@@ -118,8 +172,8 @@ const numberField = (id, label) => '<label>' + label + '<input type="number" id=
   '" inputmode="numeric" min="0" max="9" step="1" placeholder="0–9"></label>';
 
 function setBoard(m, program = [], fetched = false) {
-  const stage = state.stage;
-  const editing = stage === 4;
+  const stage = state.stage === -1 ? 2 : state.stage;
+  const editing = stage >= 4;
   const controlled = stage >= 2;
   const current = fetched || m.error ? m.pos : m.pos - 1;
   $('program-area').hidden = !controlled;
@@ -179,7 +233,7 @@ function connectUnits() {
   const bus = $('bus').getBoundingClientRect();
   const y = bus.top + bus.height / 2 - box.top;
   const ends = [pin('entry','top'), pin('display','top')];
-  if (state.stage < 2) {
+  if (state.stage === 0 || state.stage === 1) {
     ends.push(pin('memory','bottom'));
     if (state.stage === 1) ends.push(pin('alu','bottom'));
   } else {
@@ -188,12 +242,31 @@ function connectUnits() {
   }
   const right = box.width - 8;
   const branches = ends.map(([x,top], i) => {
-    const side = i >= 2 && state.stage >= 2 && (i > 2 || x > box.width * .8);
+    const side = i >= 2 && state.stage !== 0 && state.stage !== 1 && (i > 2 || x > box.width * .8);
     return 'M' + x + ' ' + top + (side ? 'H' + right : '') + 'V' + y;
   });
   const start = Math.min(...ends.map(p=>p[0]));
-  const end = state.stage < 2 ? Math.max(...ends.map(p=>p[0])) : right;
+  const end = state.stage === 0 || state.stage === 1 ? Math.max(...ends.map(p=>p[0])) : right;
   $('wires').setAttribute('d', branches.join(' ') + 'M' + start + ' ' + y + 'H' + end);
+}
+
+function overview() {
+  const program = ['a','x2','out'];
+  const m = run(program, 3, null, state.intro);
+  const explanations = [
+    'Die 3 ist ein Datenwert. „Lade A“, „Mal 2“ und „Ausgeben“ sind die Befehle des Programms.',
+    'Das Steuerwerk holt „Lade A“. Die 3 gelangt über den Bus zum Rechenwerk.',
+    'Das Rechenwerk verdoppelt die 3. Das Ergebnis ist 6.',
+    'Das Ausgabewerk zeigt die 6 an. Mit anderen Befehlen kann derselbe Rechner eine andere Aufgabe lösen.'
+  ];
+  if (!state.intro) {
+    m.active = ['memory'];
+    m.trace = 'Im Speicherwerk liegen die Zahl 3 und die drei Befehle.';
+  }
+  setBoard(m, program);
+  const labels = ['Beispiel starten', 'Verdoppeln', 'Ergebnis anzeigen', 'Beispiel wiederholen'];
+  return '<div class="intro-example"><strong>Wie werden aus 3 Treffern 6 Punkte?</strong>' +
+    '<p aria-live="polite">' + explanations[state.intro] + '</p>' + button('demo', labels[state.intro], true) + '</div>';
 }
 
 function first(n) {
@@ -268,39 +341,40 @@ function fourth(n) {
 }
 
 function editor() {
+  const t = task();
   return '<div class="inputs">' +
-    numberField('a','A · Anzahl der Zweier') + numberField('b','B · Anzahl der Dreier') + '</div>' +
-    '<p class="example">4 Zweier und 2 Dreier ergeben <strong>4 × 2 + 2 × 3 = 14 Punkte</strong>. Die Reihenfolge der Treffer spielt keine Rolle.</p>' +
-    prompt('Baue dein Programm mit den Befehlen. Verschiebe sie bei Bedarf mit ↑ und ↓.') +
+    numberField('a','A · ' + t.labels[0]) + numberField('b','B · ' + t.labels[1]) + '</div>' +
+    '<p class="example">' + t.example + '</p>' +
+    prompt(t.instruction || 'Baue dein Programm mit den Befehlen. Verschiebe sie bei Bedarf mit ↑ und ↓.') +
     '<div class="palette">' + keys.map(op => button('insert-' + op, commands[op].name, true)).join('') + '</div>' +
     '<p id="preview" aria-live="polite"></p>' +
     row(button('step','Einzelschritt',true) + button('start','Ausführen') + button('check','4 Tests starten',true)) +
     '<div id="test-results"></div>' +
-    '<details id="tip"><summary>Ich brauche einen Tipp</summary><p>Jeder Zweier zählt 2 Punkte, jeder Dreier 3. Berechne die Punkte für eine Gruppe und sichere sie in C. Wie kannst du die Punkte der anderen Gruppe dazuzählen?</p></details>';
+    '<details id="tip"><summary>Ich brauche einen Tipp</summary><p>' + t.tip + '</p></details>';
 }
 
-function evaluateProgram() {
+function evaluateProgram(work, exercise) {
   const results = tests.map(([a,b]) => {
-    const m = run(state.program,a,b);
-    const ok = !m.error && m.writes === 1 && m.out === total(a,b);
+    const m = run(work.program,a,b);
+    const ok = !m.error && m.writes === 1 && m.out === exercise.total(a,b);
     const result = m.error ? 'Stopp in Zeile ' + (m.pos + 1) : m.writes > 1 ? 'mehrere Ausgaben' : shown(m.out);
-    return { ok, text: 'A = ' + a + ', B = ' + b + ' → ' + result + (ok ? ' ✓' : ' · Ziel ' + total(a,b)) };
+    return { ok, text: 'A = ' + a + ', B = ' + b + ' → ' + result + (ok ? ' ✓' : ' · Ziel ' + exercise.total(a,b)) };
   });
   return results;
 }
 
 function numbers() {
-  const values = [state.a, state.b];
+  const values = [draft().a, draft().b];
   return values.every(v => /^\d$/.test(v)) ? values.map(Number) : null;
 }
 
 function drawEditor() {
   const data = numbers();
-  const m = run(state.program, ...(data || [null,null]), data ? state.steps : 0);
-  if (!m.pos && !m.error) m.trace = data ? 'Daten eingelesen. Dein Programm beginnt in Zeile 1.' : 'Teste zuerst mit A = 4 und B = 2. Probiere dann andere Trefferzahlen.';
-  setBoard(m, state.program);
-  $('preview').textContent = state.program.length ? state.program.map(op => commands[op].name).join(' → ') : '';
-  const results = state.checked ? evaluateProgram() : [];
+  const m = run(draft().program, ...(data || [null,null]), data ? draft().steps : 0);
+  if (!m.pos && !m.error) m.trace = data ? 'Daten eingelesen. Dein Programm beginnt in Zeile 1.' : 'Teste zuerst mit A = ' + task().trial[0] + ' und B = ' + task().trial[1] + '.';
+  setBoard(m, draft().program);
+  $('preview').textContent = draft().program.length ? draft().program.map(op => commands[op].name).join(' → ') : '';
+  const results = draft().checked ? evaluateProgram(draft(), task()) : [];
   $('test-results').replaceChildren();
   for (const result of results) {
     const line = document.createElement('span');
@@ -309,63 +383,85 @@ function drawEditor() {
     $('test-results').append(line);
   }
   const solved = results.length === tests.length && results.every(r => r.ok);
-  if (state.checked) {
+  if (draft().checked) {
     const count = results.filter(r => r.ok).length;
-    feedback(solved ? 'Alle vier Tests stimmen. Erkläre deinem Partner, wann dein Programm Fach C braucht.'
+    feedback(solved ? 'Alle vier Tests stimmen.'
       : count + ' von 4 Tests stimmen. Prüfe die erste Abweichung im Einzelschritt.', solved ? 'success' : 'error');
   } else if (m.error) {
     feedback(m.trace,'error');
-  } else if (state.steps && state.steps === state.program.length) {
-    const target = total(...data);
+  } else if (draft().steps && draft().steps === draft().program.length) {
+    const target = task().total(...data);
     if (!m.writes) feedback('Die Anzeigetafel ist leer. Welcher Befehl fehlt?', 'error');
     else if (m.writes !== 1) feedback('Gib nur das Gesamtergebnis aus.', 'error');
-    else if (m.out !== target) feedback('Auf der Anzeige stehen ' + m.out + '. Erwartet waren ' + score(target) + '.', 'error');
+    else if (m.out !== target) feedback('Deine Ausgabe ist ' + m.out + '. Erwartet wird ' + target + '.', 'error');
     else feedback('Das Ergebnis stimmt für diese Eingabe. Teste nun mit weiteren Zahlen.', 'success');
   } else feedback();
-  markProgress(solved);
+  markProgress();
 }
 
-function markProgress(solved) {
-  document.querySelectorAll('.steps [data-stage]').forEach((tab, i) => {
-    const done = i === 4 ? solved : state.progress[i] === goals[i];
-    tab.classList.toggle('done',done);
+function completed(work, exercise) {
+  return work.checked && evaluateProgram(work, exercise).every(r => r.ok);
+}
+
+function markProgress() {
+  const done = goals.map((goal, i) => state.progress[i] === goal);
+  done.push(completed(state.main, basketball));
+  const extras = practice.map((t, i) => completed(state.exercises[i], t));
+  done.push(extras.every(Boolean));
+  document.querySelectorAll('.steps [data-stage]').forEach(tab => {
+    const i = Number(tab.dataset.stage);
+    tab.classList.toggle('done', !!done[i]);
     if (i === state.stage) tab.setAttribute('aria-current','step');
     else tab.removeAttribute('aria-current');
-    tab.querySelector('b').textContent = done ? '✓' : i + 1;
+    if (i >= 0 && i < 5) tab.querySelector('b').textContent = done[i] ? '✓' : i + 1;
   });
-  $('next').hidden = state.stage === 4 || !document.querySelector('[aria-current="step"]').classList.contains('done');
+  document.querySelectorAll('#practice button').forEach((btn, i) => {
+    btn.classList.toggle('done',extras[i]);
+    btn.setAttribute('aria-pressed', i === state.choice);
+  });
+  const stage = state.stage;
+  $('next').hidden = stage === 5 ? !extras[state.choice] || state.choice === practice.length - 1
+    : stage !== -1 && !done[stage];
+  $('next').textContent = stage === -1 ? 'Zum Einlesen →' : stage === 4 ? 'Weitere Aufgaben →'
+    : stage === 5 ? 'Nächste Aufgabe →' : 'Weiter →';
 }
 
 function draw() {
   const i = state.stage;
   const n = state.progress[i];
+  const intro = i === -1;
+  $('practice').hidden = i !== 5;
   $('workspace').dataset.stage = i;
-  $('chapter').textContent = 'Schritt ' + (i + 1) + ' von 5';
-  $('question').textContent = lessons[i][0];
-  $('context').textContent = lessons[i][1];
-  $('record').hidden = i === 4;
+  $('workspace').classList.toggle('editing', i >= 4);
+  $('chapter').textContent = intro ? 'Übersicht' : i === 5 ? 'Zusatzaufgabe ' + (state.choice + 1) + ' von ' + practice.length
+    : 'Schritt ' + (i + 1) + ' von 5';
+  $('question').textContent = intro ? 'Was ist ein Von-Neumann-Rechner?' : i === 5 ? task().title : lessons[i][0];
+  $('context').textContent = intro
+    ? 'Das ist ein Modell dafür, wie ein Computer arbeitet. Im selben Speicher liegen Daten und die Befehle eines Programms. Das Steuerwerk holt die Befehle der Reihe nach und lässt sie ausführen.'
+    : i === 5 ? task().text : lessons[i][1];
+  $('record').hidden = intro || i >= 4;
   $('sheet-number').textContent = 'Aufgabe ' + (i + 1);
   $('hits').hidden = i !== 0 || n > 0;
-  $('again').hidden = i !== 4 && !n;
-  $('again').textContent = i === 4 ? 'Zum Programmanfang' : 'Noch einmal';
-  $('glossary').innerHTML = glossary.filter(([from]) => from <= i).map(([,name,meaning]) =>
+  $('again').hidden = i < 4 && !n;
+  $('again').textContent = i >= 4 ? 'Zum Programmanfang' : 'Noch einmal';
+  $('glossary').innerHTML = glossary.filter(([from]) => intro || from <= i).map(([,name,meaning]) =>
     '<dt>' + name + '</dt><dd>' + meaning + '</dd>').join('');
-  if (i === 4) $('glossary').innerHTML += keys.map(key =>
+  if (i >= 4) $('glossary').innerHTML += keys.map(key =>
     '<dt>' + commands[key].name + '</dt><dd>' + commands[key].meaning + '</dd>').join('');
   feedback();
-  $('activity').innerHTML = [first,second,third,fourth,editor][i](n);
+  $('activity').innerHTML = [overview,first,second,third,fourth,editor,editor][i + 1](n);
   if ($('entry-number')) $('entry-number').value = state.entry;
-  if (i === 4) {
-    $('a').value = state.a;
-    $('b').value = state.b;
-    $('tip').open = state.tip;
+  if (i >= 4) {
+    $('a').value = draft().a;
+    $('b').value = draft().b;
+    $('tip').open = draft().tip;
     $('tip').ontoggle = event => {
       if (event.target !== $('tip')) return;
-      state.tip = event.target.open;
+      draft().tip = event.target.open;
       save();
     };
     drawEditor();
-  } else markProgress(state.checked && evaluateProgram().every(r => r.ok));
+  } else markProgress();
   save();
 }
 
@@ -381,13 +477,13 @@ function advance() {
   ($('activity').querySelector('button') || $('next')).focus({preventScroll:true});
 }
 function invalidate() {
-  state.steps = 0;
-  state.checked = false;
+  draft().steps = 0;
+  draft().checked = false;
   drawEditor();
   save();
 }
 function edit(action, i) {
-  const code = state.program;
+  const code = draft().program;
   const next = action === 'up' ? i - 1 : action === 'down' ? i + 1 : i;
   if (action === 'remove') code.splice(i,1);
   else [code[i],code[next]] = [code[next],code[i]];
@@ -397,13 +493,13 @@ function edit(action, i) {
     document.querySelector('.palette button')).focus({preventScroll:true});
 }
 function test(action) {
-  if (!state.program.length) return feedback('Wähle zuerst einen Befehl für dein Programm.', 'error');
-  if (!numbers()) return feedback('Trage bei A und B je eine ganze Trefferzahl von 0 bis 9 ein.', 'error');
-  state.checked = action === 'check';
+  if (!draft().program.length) return feedback('Wähle zuerst einen Befehl für dein Programm.', 'error');
+  if (!numbers()) return feedback('Trage bei A und B je eine ganze Zahl von 0 bis 9 ein.', 'error');
+  draft().checked = action === 'check';
   if (action === 'step') {
-    const previous = run(state.program,...numbers(),state.steps);
-    state.steps = state.steps === state.program.length || previous.error ? 1 : state.steps + 1;
-  } else state.steps = state.program.length;
+    const previous = run(draft().program,...numbers(),draft().steps);
+    draft().steps = draft().steps === draft().program.length || previous.error ? 1 : draft().steps + 1;
+  } else draft().steps = draft().program.length;
   drawEditor();
   save();
 }
@@ -411,9 +507,24 @@ function test(action) {
 document.querySelectorAll('.steps [data-stage]').forEach(tab => {
   tab.onclick = () => go(Number(tab.dataset.stage));
 });
-$('next').onclick = () => go(state.stage + 1);
+practice.forEach((exercise, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'btn ghost';
+  btn.textContent = (i + 1) + ' · ' + exercise.name;
+  btn.onclick = () => {
+    state.choice = i;
+    go(5);
+  };
+  $('practice').append(btn);
+});
+$('next').onclick = () => {
+  if (state.stage === 5) {
+    state.choice++;
+    go(5);
+  } else go(state.stage + 1);
+};
 $('again').onclick = () => {
-  if (state.stage === 4) state.steps = 0;
+  if (state.stage >= 4) draft().steps = 0;
   else {
     state.progress[state.stage] = 0;
     if (state.stage === 0) state.entry = '';
@@ -426,8 +537,8 @@ new ResizeObserver(connectUnits).observe(document.querySelector('.board'));
 window.addEventListener('resize', connectUnits);
 $('confirm').onclick = () => {
   $('reset').close();
-  state = fresh();
-  go(0);
+  state = restore();
+  go(-1);
 };
 $('program').onclick = event => {
   const btn = event.target.closest('[data-edit]');
@@ -440,7 +551,7 @@ $('activity').oninput = event => {
     feedback();
     save();
   } else if (input.id === 'a' || input.id === 'b') {
-    state[input.id] = input.value;
+    draft()[input.id] = input.value;
     invalidate();
   }
 };
@@ -453,6 +564,12 @@ $('activity').onsubmit = event => {
 $('activity').onclick = event => {
   const action = event.target.closest('[data-action]')?.dataset.action;
   if (!action) return;
+  if (action === 'demo') {
+    state.intro = (state.intro + 1) % 4;
+    draw();
+    $('activity').querySelector('button').focus({preventScroll:true});
+    return;
+  }
   if (action === 'forward') return advance();
   if (action === 'wrong') {
     const hints = ['Die 3 liegt in A. Schau nach, ob sie auch schon auf der Anzeige steht.',
@@ -467,8 +584,8 @@ $('activity').onclick = event => {
     draw();
     $('activity').querySelector('button').focus();
   } else if (action.startsWith('insert-')) {
-    if (state.program.length >= 12) return feedback('Alle zwölf Zeilen sind belegt. Lösche einen Befehl mit ×.', 'error');
-    state.program.push(action.slice(7));
+    if (draft().program.length >= 12) return feedback('Alle zwölf Zeilen sind belegt. Lösche einen Befehl mit ×.', 'error');
+    draft().program.push(action.slice(7));
     invalidate();
   } else test(action);
 };

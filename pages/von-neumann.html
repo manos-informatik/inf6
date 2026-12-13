@@ -44,12 +44,15 @@
 
   <main class="container">
     <nav class="steps" aria-label="Lernschritte">
+      <button data-stage="-1">Übersicht</button>
       <button data-stage="0"><b>1</b> Einlesen</button>
       <button data-stage="1"><b>2</b> Rechnen</button>
       <button data-stage="2"><b>3</b> Steuern</button>
       <button data-stage="3"><b>4</b> Sichern</button>
       <button data-stage="4"><b>5</b> Programmieren</button>
+      <button data-stage="5">Weitere Aufgaben</button>
     </nav>
+    <div id="practice" role="group" aria-label="Weitere Aufgaben auswählen" hidden></div>
     <div class="workspace" id="workspace">
       <section class="panel lesson" aria-labelledby="question">
         <p class="eyebrow" id="chapter"></p>
@@ -122,7 +125,7 @@
   </dialog>
   <dialog id="reset" aria-labelledby="reset-title">
     <h2 id="reset-title">Neu beginnen?</h2>
-    <p>Alle fünf Schritte und dein eigenes Programm auf diesem Gerät werden gelöscht.</p>
+    <p>Alle Fortschritte und deine Programme auf diesem Gerät werden gelöscht.</p>
     <div class="action-row">
       <button class="btn ghost" data-close>Abbrechen</button>
       <button class="btn" id="confirm">Neu beginnen</button>

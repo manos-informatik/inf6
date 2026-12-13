@@ -4,7 +4,7 @@
 .container { padding-top: 1rem; }
 .steps {
   display: grid;
-  grid-template-columns: repeat(5,minmax(0,1fr));
+  grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1.35fr 1.4fr;
   gap: .45rem;
   margin-bottom: 1rem;
   scroll-margin-top: 1rem;
@@ -147,31 +147,33 @@ input[type=number] { width: 5rem; text-align: center; }
 .inputs label { flex-direction: column; text-align: center; gap: .35rem; }
 .example { margin: 1rem 0; padding: .65rem .85rem; background: var(--inset); border-radius: 10px; }
 .example strong { color: var(--accent); white-space: nowrap; }
-[data-stage="4"] .palette { margin-bottom: 1rem; }
+.workspace.editing .palette { margin-bottom: 1rem; }
 #test-results span { padding: .35rem .5rem; background: var(--inset); font-size: .9rem; border-radius: 8px; border: 1px solid; }
 #test-results:not(:empty), #tip { margin-top: 1rem; }
 #tip summary { padding: .6rem 0; min-height: 44px; color: var(--primary); }
 #tip p { margin: .2rem 0; }
-[data-stage="4"] .processing { grid-template-columns: minmax(0,1.7fr) minmax(0,1fr); gap: .65rem; }
-[data-stage="4"] .processor .unit { flex: none; }
-[data-stage="4"] .processor { justify-content: center; }
-[data-stage="4"] .processor h3 { flex-direction: column; }
-[data-stage="4"] #program li { padding: .1rem .15rem; font-size: .87rem; }
-[data-stage="4"] #program li::before { min-width: 1.25rem; }
-[data-stage="4"] #program span { overflow-wrap: anywhere; }
+.workspace.editing .processing { grid-template-columns: minmax(0,1.7fr) minmax(0,1fr); gap: .65rem; }
+.workspace.editing .processor .unit { flex: none; }
+.workspace.editing .processor { justify-content: center; }
+.workspace.editing .processor h3 { flex-direction: column; }
+.workspace.editing #program li { padding: .1rem .15rem; font-size: .87rem; }
+.workspace.editing #program li::before { min-width: 1.25rem; }
+.workspace.editing #program span { overflow-wrap: anywhere; }
 #glossary dt { margin-top: .75rem; font-weight: 700; color: var(--primary); }
 #glossary dd { margin: 0; }
 .restart { text-align: center; margin-top: 1rem; }
 .restart .btn { border-color: transparent; background: transparent; color: var(--muted); font-size: .9rem; }
 @media (max-width: 1080px) {
   .unit h3 { flex-direction: column; gap: .3rem; }
-  [data-stage="4"] .processing { grid-template-columns: minmax(0,1fr); }
-  [data-stage="4"] .processor { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .workspace.editing .processing { grid-template-columns: minmax(0,1fr); }
+  .workspace.editing .processor { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 900px) {
   .workspace { grid-template-columns: minmax(0,1fr); }
   #summary { display: block; margin-top: 1rem; text-align: center; padding: .6rem; border-radius: 9px; background: var(--inset); color: #b9f8dc; font: bold .92rem/1.5 var(--code); }
   #preview:not(:empty) { display: block; font-family: var(--code); color: var(--primary); }
+  .steps { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .steps button:last-child { grid-column: span 2; }
   .steps button { flex-direction: column; gap: .3rem; padding: .45rem .1rem; font-size: .9rem; }
   .board { flex: none; }
   .unit h3 { flex-direction: row; }
@@ -204,4 +206,24 @@ input[type=number] { width: 5rem; text-align: center; }
   .unit h3 { font-size: .78rem; }
   #program li { font-size: .74rem; }
   #test-results { grid-template-columns: minmax(0,1fr); }
+}
+
+#practice {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: .55rem;
+  margin-bottom: 1rem;
+}
+#practice button { padding: .6rem; }
+#practice [aria-pressed=true] { border-color: var(--primary); color: var(--primary); }
+#practice .done::before { content: "✓"; color: var(--secondary); }
+.intro-example { text-align: center; padding: 1rem; border-radius: 12px; background: var(--inset); }
+.intro-example strong { color: var(--primary); }
+.intro-example p { margin: .55rem 0 1rem; }
+@media (min-width: 901px) and (max-width: 1100px) {
+  .steps button { font-size: .9rem; gap: .3rem; padding-inline: .15rem; }
+}
+@media (max-width: 650px) {
+  #practice { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #practice button { font-size: .88rem; }
 }

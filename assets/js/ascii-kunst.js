@@ -10,7 +10,7 @@ const context = canvas.getContext('2d', { willReadFrequently: true });
 const sets = { classic: ' .:-=+*#%@', blocks: ' ░▒▓█', binary: ' 01', dots: ' .,:;ox#@' };
 const controls = ['widthRange', 'brightnessRange', 'contrastRange', 'charsetSelect', 'invertToggle'].map(byId);
 const [width, brightness, contrast, charset, invert] = controls;
-const storageKey = 'inf6-ascii-kunst-v1';
+const storageKey = courseStorage['ascii-kunst'];
 let sample = 0;
 let image = null;
 let request = 0;

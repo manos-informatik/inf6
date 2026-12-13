@@ -1,14 +1,14 @@
 .scenarios, .model, #layersList, #compareGrid, #portGrid, #exercise:not(.cloze) { display: grid; gap: .75rem; }
 .scenarios { grid-template-columns: repeat(4,minmax(0,1fr)); margin-bottom: 1.15rem; }
 .model { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.4rem; }
-button:not(.btn), .walkthrough, #compareGrid > section, #portGrid label, fieldset, .sorting > div {
+main button:not(.btn), .walkthrough, #compareGrid > section, #portGrid label, fieldset, .sorting > div {
   padding: .65rem .85rem;
   background: var(--inset);
   border: 1px solid var(--line);
   border-radius: 12px;
 }
-button:not(.btn) { font-weight: 600; transition: transform 160ms ease; }
-button:not(.btn):enabled:hover { transform: translateY(-1px); border-color: var(--primary); }
+main button:not(.btn) { font-weight: 600; transition: transform 160ms ease; }
+main button:not(.btn):enabled:hover { transform: translateY(-1px); border-color: var(--primary); }
 button[aria-pressed="true"]:not(.btn) { color: #bcf6ff; border-color: var(--primary); background: #184058; }
 #layersList { gap: 1.3rem; }
 .layer {

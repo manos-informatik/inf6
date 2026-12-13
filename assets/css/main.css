@@ -54,6 +54,8 @@ body {
 }
 
 .progress-btn {
+  font-family: inherit;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -90,6 +92,14 @@ body {
   font-size: 0.9rem;
   flex: 1 1 16rem;
   min-height: 1.35rem;
+}
+
+.progress-message:empty { display: none; }
+.progress-message.error { color: #fda4af; }
+
+@media (max-width: 640px) {
+  .progress-toolbar { gap: .45rem; }
+  .progress-toolbar > :is(.progress-btn, .btn) { width: 100%; }
 }
 
 .hero-inner {

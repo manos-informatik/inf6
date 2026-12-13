@@ -1310,3 +1310,26 @@ footer {
         margin: 8px;
     }
 }
+
+/* Die acht Bits bleiben auf schmalen Bildschirmen unter der Kursleiste sichtbar. */
+@media (max-width: 960px) {
+    .progress-toolbar, .container { padding-inline: 0; }
+    .bit-display, .output-area { padding: 1rem; min-width: 0; }
+    .bit-display :is(.leds, .bit-positions, .switches, .decimal-values, .power-values) {
+        margin-left: 32px;
+        gap: clamp(2px, .75vw, 8px);
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+    #bits-hint, #switches-hint { left: -34px; }
+    .bit-position { font-size: clamp(.7rem, 2.5vw, .9rem); }
+    .led { width: min(100%, 36px); height: auto; aspect-ratio: 1; }
+    .bit-display :is(.decimal-values, .power-values) .value {
+        width: 100% !important;
+        padding: 0 !important;
+        font-size: clamp(.7rem, 2.7vw, 1rem) !important;
+    }
+    .switch { width: 100%; max-width: 74px; height: 36px; }
+    .slider:before { height: auto; aspect-ratio: 1; width: min(26px, 42%); top: 50%; transform: translateY(-50%); }
+    input:checked + .slider:before { transform: translateY(-50%); left: calc(100% - min(26px, 42%) - 4px); }
+    .ascii-table-controls { flex-wrap: wrap; }
+}

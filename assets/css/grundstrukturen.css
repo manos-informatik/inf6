@@ -380,7 +380,7 @@
 
 @media (max-height: 830px) and (min-width: 1051px) {
   .hero { padding-top: 0; }
-  .crumbs { margin-bottom: .25rem; }
+  .progress-toolbar { margin-bottom: .25rem; }
   .hero-inner { min-height: 94px; padding-block: .6rem; }
   .mascot-wrap { height: 70px; }
   .mascot { width: 78px; }

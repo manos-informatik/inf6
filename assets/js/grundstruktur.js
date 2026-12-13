@@ -2,7 +2,7 @@
   'use strict';
 
   const SIZE = 5;
-  const STORAGE_KEY = 'inf6-grundstrukturen-v1';
+  const STORAGE_KEY = courseStorage['grundstruktur'];
   const SPEEDS = [1200, 850, 600, 380, 220];
 
   const DIR = {

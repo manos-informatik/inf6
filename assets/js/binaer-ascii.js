@@ -1,6 +1,6 @@
 class BinaryAsciiVisualizer {
     constructor() {
-        this.storageKey = 'tc6-binary-visualizer-state-v1';
+        this.storageKey = courseStorage.binaerzahlen;
         this.isRestoringState = false;
         this.currentValue = 63; // Start with '?'
         this.currentMission = 0;
@@ -208,10 +208,6 @@ class BinaryAsciiVisualizer {
         this.updateDisplay();
         this.updateMission();
         this.saveAppState();
-
-        window.addEventListener('beforeunload', () => {
-            this.saveAppState();
-        });
     }
 
     saveAppState() {
@@ -308,7 +304,7 @@ class BinaryAsciiVisualizer {
             if (state.moduleToggles && typeof state.moduleToggles === 'object') {
                 Object.entries(state.moduleToggles).forEach(([id, checked]) => {
                     const toggle = document.getElementById(id);
-                    if (!toggle) {
+                    if (!toggle?.matches('input[type="checkbox"][id$="-toggle"]')) {
                         return;
                     }
 

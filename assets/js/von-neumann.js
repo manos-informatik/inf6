@@ -25,7 +25,7 @@ const task = () => basketball;
 const draft = () => state.main;
 const shown = n => n ?? '–';
 const $ = id => document.getElementById(id);
-const storageKey = 'inf6-von-neumann-punkte-v2';
+const storageKey = courseStorage['von-neumann'];
 
 const instructions = {a:'ld a', b:'ld b', x2:'mul 2', x3:'mul 3', put:'st c', add:'add c', out:'out akku'};
 function run(program,a,b,steps = program.length, fetched = false) {

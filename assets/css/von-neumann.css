@@ -264,7 +264,7 @@ input[type=number] { width: 5rem; text-align: center; }
   margin-top: .65rem;
 }
 @media (min-width: 901px) {
-  .hero-inner, .container, .footer, .crumbs { --page-width: 1230px; }
+  .hero-inner, .container, .footer, .progress-toolbar { --page-width: 1230px; }
   .workspace { grid-template-columns: minmax(0,1fr) minmax(0,1.14fr); }
   [data-stage="5"] .model { align-self: start; position: sticky; top: .4rem; }
   [data-stage="5"] .model-head { margin-bottom: .45rem; }

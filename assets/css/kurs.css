@@ -19,32 +19,13 @@ body {
   line-height: 1.5;
 }
 :where(main, header, dialog) * { min-width: 0; }
-.hero-inner, .container, .footer, .crumbs {
+.hero-inner, .container, .footer, .progress-toolbar {
   width: min(var(--page-width), 100% - 2rem);
   margin: 0 auto;
 }
 .hero { padding: .5rem 0 0; }
-.crumbs {
-  display: flex;
-  align-items: center;
-  gap: .75rem;
-  margin-bottom: .5rem;
-  flex-wrap: wrap;
-  font-weight: 600;
-  font-size: .94rem;
-}
-.crumbs a {
-  display: flex;
-  align-items: center;
-  gap: .55rem;
-  min-height: 44px;
-  color: #c4d6ec;
-  text-decoration: none;
-}
-.crumbs a span { font-size: 1.35rem; color: var(--primary); }
-.crumbs a + a::before { content: "/"; color: var(--trace); }
-.crumbs a:hover { color: var(--primary); }
-.crumbs button { margin-left: auto; }
+.progress-toolbar { margin-bottom: .65rem; }
+.progress-toolbar .btn { margin-left: auto; }
 .hero-inner {
   position: relative;
   isolation: isolate;
@@ -232,7 +213,6 @@ details.task + details.task { margin-top: .9rem; }
   .mascot-wrap { height: 62px; }
   .mascot { width: 70px; }
   .container { padding: 1rem 0; }
-  .crumbs { gap: .5rem; font-size: .87rem; }
   .task > summary { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .2rem .6rem; padding: 1rem; font-size: 1.12rem; }
   .task > summary::after { grid-area: 1 / 2 / 3; }
   .task-body { padding: 1rem; }

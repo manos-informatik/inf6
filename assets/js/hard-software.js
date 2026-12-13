@@ -1,5 +1,5 @@
 const element = id => document.getElementById(id);
-const storageKey = 'tc6-hard-software-state-v1';
+const storageKey = courseStorage['hard-und-software'];
 const saved = Kurs.read(storageKey);
 const layers = [
   { id: 'app', title: 'Anwendersoftware', examples: 'Word, Firefox, Spotify', icon: 'M3 4h18v16H3zM3 9h18M7 6.5h1m2 0h1' },

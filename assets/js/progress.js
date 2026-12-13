@@ -1,223 +1,181 @@
-const saveProgressBtn = document.getElementById('saveProgressBtn');
-const loadProgressBtn = document.getElementById('loadProgressBtn');
-const loadProgressFile = document.getElementById('loadProgressFile');
-const progressMessage = document.getElementById('progressMessage');
+// Die Aufgaben und der Dateiaustausch verwenden dieselben Speicherschlüssel.
+const courseStorage = Object.freeze({
+  binaerzahlen: 'tc6-binary-visualizer-state-v1',
+  'ascii-kunst': 'inf6-ascii-kunst-v1',
+  grundstruktur: 'inf6-grundstrukturen-v1',
+  'hard-und-software': 'tc6-hard-software-state-v1',
+  'von-neumann': 'inf6-von-neumann-punkte-v2'
+});
 
-const STORAGE_KEY = 'tc6-progress-v2';
-const APP_ID = 'tc6-lernhilfe';
+(() => {
+  'use strict';
+  const app = 'tc6-lernhilfe';
+  const current = document.body.dataset.pageKey;
+  const sectionsKey = 'inf6-hard-und-software-abschnitte-v1';
+  const receipt = 'inf6-import-message';
+  const importKey = 'inf6-last-import-v1';
+  const toolbar = document.querySelector('.progress-toolbar');
+  toolbar.insertAdjacentHTML('afterbegin', `
+    <button class="progress-btn" id="saveProgressBtn" type="button">Fortschritt speichern ↑</button>
+    <button class="progress-btn" id="loadProgressBtn" type="button">Fortschritt laden ↓</button>
+    <input id="loadProgressFile" type="file" accept="application/json,.json" hidden>
+  `);
+  toolbar.insertAdjacentHTML('beforeend', '<span id="progressMessage" class="progress-message" role="status"></span>');
+  const fileInput = document.getElementById('loadProgressFile');
+  const message = document.getElementById('progressMessage');
 
-const setProgressMessage = (text, isError = false) => {
-  if (!progressMessage) {
-    return;
+  function report(text, error = false) {
+    message.classList.toggle('error', error);
+    message.textContent = text;
   }
 
-  progressMessage.textContent = text;
-  progressMessage.style.color = isError ? '#fda4af' : '#9fbbd7';
-};
+  const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const read = key => JSON.parse(localStorage.getItem(key));
 
-const getPageKey = () => {
-  const bodyKey = document.body?.dataset?.pageKey;
-  if (bodyKey && bodyKey.trim()) {
-    return bodyKey.trim();
+  // Ältere Programme lassen sich auch vor dem ersten Besuch der neuen Rechnerseite sichern.
+  function upgradePrograms(programs, guided = {}) {
+    const lab = {};
+    for (const [id, source] of Object.entries(programs || {})) {
+      if (typeof source === 'string') lab[id] = { source };
+    }
+    return { ...guided, lab };
   }
 
-  const path = window.location.pathname.replace(/\\/g, '/');
-  const fromPath = path.split('/').filter(Boolean).slice(-2).join('/');
-  return fromPath || 'landing';
-};
-
-const getCurrentPageState = () => {
-  const provider = window.TC6PageState;
-  if (!provider || typeof provider.collectProgress !== 'function') {
-    return null;
+  function collect() {
+    const pages = {};
+    for (const [page, key] of Object.entries(courseStorage)) {
+      let pageState = read(key);
+      if (!pageState && page === 'von-neumann') {
+        const guided = read('inf6-von-neumann-punkte-v1');
+        const programs = read('tc6-von-neumann-state-v1')?.taskPrograms;
+        if (guided || programs) pageState = upgradePrograms(programs, guided);
+      }
+      if (!pageState) continue;
+      pages[page] = { pageState };
+      if (page === 'hard-und-software') pages[page].sections = read(sectionsKey) || {};
+    }
+    return { app, version: 3, savedAt: new Date().toISOString(), pages };
   }
 
-  try {
-    const state = provider.collectProgress();
-    return state && typeof state === 'object' ? state : null;
-  } catch {
-    return null;
-  }
-};
-
-const restoreCurrentPageState = (progress) => {
-  const provider = window.TC6PageState;
-  if (!provider || typeof provider.restoreProgress !== 'function') {
-    return false;
-  }
-
-  const pageKey = getPageKey();
-  const pageState = progress?.pages?.[pageKey]?.pageState;
-  if (!pageState || typeof pageState !== 'object') {
-    return false;
-  }
-
-  try {
-    provider.restoreProgress(pageState);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-const normalizeProgress = (raw) => {
-  const base = {
-    version: 2,
-    app: APP_ID,
-    savedAt: new Date().toISOString(),
-    pages: {}
-  };
-
-  if (!raw || typeof raw !== 'object') {
-    return base;
-  }
-
-  if (raw.pages && typeof raw.pages === 'object') {
-    base.pages = raw.pages;
-  }
-
-  if (typeof raw.version === 'number') {
-    base.version = raw.version;
-  }
-
-  if (typeof raw.app === 'string' && raw.app) {
-    base.app = raw.app;
-  }
-
-  if (typeof raw.savedAt === 'string' && raw.savedAt) {
-    base.savedAt = raw.savedAt;
-  }
-
-  return base;
-};
-
-const readStoredProgress = () => {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) {
-    return normalizeProgress(null);
-  }
-
-  try {
-    return normalizeProgress(JSON.parse(raw));
-  } catch {
-    return normalizeProgress(null);
-  }
-};
-
-const writeStoredProgress = (progress) => {
-  progress.savedAt = new Date().toISOString();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-};
-
-const markCurrentPageVisited = () => {
-  const progress = readStoredProgress();
-  const pageKey = getPageKey();
-  const current = progress.pages[pageKey] || {};
-  const pageState = getCurrentPageState();
-
-  progress.pages[pageKey] = {
-    ...current,
-    visited: true,
-    visits: (current.visits || 0) + 1,
-    lastVisited: new Date().toISOString()
-  };
-
-  if (pageState) {
-    progress.pages[pageKey].pageState = pageState;
-  }
-
-  writeStoredProgress(progress);
-};
-
-const saveCurrentPageState = () => {
-  const pageState = getCurrentPageState();
-  if (!pageState) {
-    return;
-  }
-
-  const progress = readStoredProgress();
-  const pageKey = getPageKey();
-  const current = progress.pages[pageKey] || {};
-
-  progress.pages[pageKey] = {
-    ...current,
-    visited: true,
-    pageState,
-    lastSavedState: new Date().toISOString()
-  };
-
-  writeStoredProgress(progress);
-};
-
-const downloadProgressFile = () => {
-  saveCurrentPageState();
-  const progress = readStoredProgress();
-  const formatted = `${JSON.stringify(progress, null, 2)}\n`;
-  const blob = new Blob([formatted], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const dateStamp = new Date().toISOString().slice(0, 10);
-  const link = document.createElement('a');
-
-  link.href = url;
-  link.download = `tc6-fortschritt-${dateStamp}.json`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-
-  setProgressMessage('Fortschritt wurde als JSON gespeichert.');
-};
-
-const applyLoadedProgress = (loadedData) => {
-  const progress = normalizeProgress(loadedData);
-
-  if (!progress.pages || typeof progress.pages !== 'object') {
-    throw new Error('Ungültiges JSON-Format.');
-  }
-
-  writeStoredProgress(progress);
-  markCurrentPageVisited();
-  restoreCurrentPageState(progress);
-  setProgressMessage('Fortschritt aus JSON geladen.');
-};
-
-const setupProgressActions = () => {
-  if (saveProgressBtn) {
-    saveProgressBtn.addEventListener('click', downloadProgressFile);
-  }
-
-  if (loadProgressBtn && loadProgressFile) {
-    loadProgressBtn.addEventListener('click', () => {
-      loadProgressFile.click();
-    });
-
-    loadProgressFile.addEventListener('change', async (event) => {
-      const file = event.target.files?.[0];
-      if (!file) {
+  function download() {
+    try {
+      const data = collect();
+      if (!Object.keys(data.pages).length) {
+        report('Beginne zuerst eine Aufgabe. Danach kannst du deinen Fortschritt speichern.');
         return;
       }
-
-      try {
-        const content = await file.text();
-        const data = JSON.parse(content);
-        applyLoadedProgress(data);
-      } catch {
-        setProgressMessage('Datei konnte nicht geladen werden. Bitte gültige JSON-Datei wählen.', true);
-      } finally {
-        loadProgressFile.value = '';
-      }
-    });
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'tc6-fortschritt-' + data.savedAt.slice(0, 10) + '.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      report('Der Download für alle bearbeiteten Themen wurde gestartet.');
+    } catch {
+      report('Dein Fortschritt konnte nicht gelesen werden. Prüfe den Browserspeicher.', true);
+    }
   }
-};
 
-window.TC6Progress = {
-  readStoredProgress,
-  writeStoredProgress,
-  markCurrentPageVisited,
-  saveCurrentPageState,
-  restoreCurrentPageState,
-  getPageKey
-};
+  const valid = {
+    binaerzahlen: s => Number.isInteger(s.currentValue) && Number.isInteger(s.currentMission),
+    'ascii-kunst': s => Number.isInteger(s.sample) && Number.isFinite(s.width),
+    grundstruktur: s => record(s.steps) && Object.values(s.steps).every(Number.isInteger),
+    'hard-und-software': s => Number.isInteger(s.currentMission) && Array.isArray(s.completedMissions),
+    'von-neumann': s => Array.isArray(s.progress) || record(s.lab)
+  };
 
-markCurrentPageVisited();
-setupProgressActions();
+  function prepare(data) {
+    if (data?.app !== app || ![2, 3].includes(data.version) || !record(data.pages)) {
+      throw new Error('Das ist keine Fortschrittsdatei aus diesem Kurs.');
+    }
+    const changes = new Map();
+    for (const [page, key] of Object.entries(courseStorage)) {
+      const entry = data.pages[page];
+      if (!Object.hasOwn(data.pages, page)) continue;
+      if (!record(entry)) throw new Error('Die Datei enthält einen ungültigen Aufgabenstand.');
+      if (data.version === 2 && !entry.pageState) continue;
+      let state = entry.pageState;
+      if (page === 'von-neumann' && data.version === 2 && record(state?.taskPrograms)) {
+        state = upgradePrograms(state.taskPrograms);
+      }
+      if (!record(state) || !valid[page](state)) {
+        throw new Error('Die Datei enthält einen ungültigen Aufgabenstand.');
+      }
+      changes.set(key, JSON.stringify(state));
+      if (page === 'hard-und-software' && record(entry.sections)) {
+        changes.set(sectionsKey, JSON.stringify(entry.sections));
+      }
+    }
+    if (!changes.size) throw new Error('Diese Datei enthält keine gespeicherten Aufgabenstände.');
+    return changes;
+  }
+
+  function restore(changes) {
+    // Erst alles prüfen und bei zu wenig Speicher die bisherigen Stände zurückholen.
+    const previous = new Map();
+    // Auch schon geöffnete Aufgabenseiten müssen die neuen Stände übernehmen.
+    changes.set(importKey, JSON.stringify({ time: Date.now(), keys: [...changes.keys()] }));
+    try {
+      for (const [key, value] of changes) {
+        const old = localStorage.getItem(key);
+        localStorage.setItem(key, value);
+        previous.set(key, old);
+      }
+    } catch {
+      for (const [key, old] of [...previous].reverse()) {
+        if (old === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, old);
+      }
+      throw new Error('Der Browser konnte die Aufgabenstände nicht speichern.');
+    }
+    const success = 'Fortschritt geladen. Du kannst weiterarbeiten.';
+    report(success);
+    if (changes.has(courseStorage[current])) {
+      try { sessionStorage.setItem(receipt, success); } catch { /* Die Daten sind bereits gespeichert. */ }
+      location.reload();
+    }
+  }
+
+  document.getElementById('saveProgressBtn').addEventListener('click', download);
+  document.getElementById('loadProgressBtn').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    fileInput.value = '';
+    let data;
+    try {
+      data = JSON.parse(await file.text());
+    } catch {
+      report('Wähle eine lesbare JSON-Datei mit deinem Fortschritt.', true);
+      return;
+    }
+    try {
+      restore(prepare(data));
+    } catch (error) {
+      report(error.message, true);
+    }
+  });
+
+  // Gilt auch beim Zurückgehen zu einer zwischengespeicherten Aufgabe.
+  if (courseStorage[current]) {
+    try {
+      const initialImport = localStorage.getItem(importKey);
+      const sync = () => {
+        const latest = localStorage.getItem(importKey);
+        if (latest && latest !== initialImport && JSON.parse(latest).keys.includes(courseStorage[current])) {
+          location.reload();
+        }
+      };
+      window.addEventListener('storage', event => { if (event.key === importKey) sync(); });
+      window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
+    } catch { /* Bei gesperrtem Speicher bleiben die Übungen benutzbar. */ }
+  }
+
+  try {
+    const success = sessionStorage.getItem(receipt);
+    if (success) {
+      sessionStorage.removeItem(receipt);
+      report(success);
+    }
+  } catch { /* Ohne Sitzungsspeicher entfällt nur der Hinweis nach dem Neuladen. */ }
+})();

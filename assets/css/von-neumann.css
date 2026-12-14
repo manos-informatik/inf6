@@ -69,6 +69,7 @@
 label { display: flex; gap: .55rem; align-items: center; font-weight: 600; }
 input[type=number] { width: 5rem; text-align: center; }
 #read { gap: 1rem; }
+#read label { flex-wrap: wrap; justify-content: center; }
 .model-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .95rem; }
 .model-head .btn { padding: .45rem .85rem; }
 .board {
@@ -153,8 +154,6 @@ input[type=number] { width: 5rem; text-align: center; }
 .palette, #test-results { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; }
 .palette .btn { font-family: var(--code); padding-inline: .4rem; }
 .palette .btn:last-child { grid-column: 1 / -1; }
-.inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-.inputs label { flex-direction: column; text-align: center; gap: .35rem; }
 .example { margin: 1rem 0; padding: .65rem .85rem; background: var(--inset); border-radius: 10px; }
 .example strong { color: var(--accent); white-space: nowrap; }
 .workspace.editing .palette { margin-bottom: 1rem; }
@@ -207,7 +206,6 @@ input[type=number] { width: 5rem; text-align: center; }
   #command, #incoming { font-size: .88rem; }
   .palette .btn { font-size: .86rem; }
   #record { grid-template-columns: minmax(0,1fr); gap: .2rem; font-size: .9rem; }
-  .inputs label { font-size: .9rem; }
 }
 @media (max-width: 385px) {
   .steps button { flex-direction: column; }

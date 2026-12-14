@@ -2,21 +2,22 @@
 
 // Alle Aufgaben benutzen dieselbe Maschine. Ein leerer Platz ist keine Null.
 const commands = {
-  a:   { name: 'Lade A', meaning: 'Kopiere A ins Rechenwerk.' },
-  b:   { name: 'Lade B', meaning: 'Kopiere B ins Rechenwerk.' },
-  x2:  { name: 'Mal 2', meaning: 'Verdopple die Arbeitszahl.' },
-  x3:  { name: 'Mal 3', meaning: 'Verdreifache die Arbeitszahl.' },
-  put: { name: 'Speichere C', meaning: 'Kopiere die Arbeitszahl in Fach C.' },
-  add: { name: 'Addiere C', meaning: 'Zähle den Wert von C zur Arbeitszahl dazu.' },
-  out: { name: 'Ausgeben', meaning: 'Zeige die Arbeitszahl auf der Anzeigetafel.' }
+  a:   { name: 'ld a', meaning: 'Kopiere den Wert aus Fach a in den Akku.' },
+  b:   { name: 'ld b', meaning: 'Kopiere den Wert aus Fach b in den Akku.' },
+  x2:  { name: 'mul 2', meaning: 'Verdopple die Zahl im Akku.' },
+  x3:  { name: 'mul 3', meaning: 'Verdreifache die Zahl im Akku.' },
+  put: { name: 'st c', meaning: 'Kopiere die Zahl aus dem Akku in Fach c.' },
+  add: { name: 'add c', meaning: 'Addiere den Wert aus Fach c zur Zahl im Akku.' },
+  out: { name: 'out akku', meaning: 'Zeige die Zahl aus dem Akku auf der Anzeigetafel.' }
 };
+const commandName = key => commands[key].name;
 const keys = Object.keys(commands);
 const goals = [3, 4, 7, 6];
 const tests = [[3, 1], [0, 4], [5, 0], [2, 3]];
 const basketball = {
   labels: ['Anzahl der Zweier', 'Anzahl der Dreier'],
   example: '4 Zweier und 2 Dreier ergeben <strong>4 × 2 + 2 × 3 = 14 Punkte</strong>. Die Reihenfolge der Treffer spielt keine Rolle.',
-  tip: 'Jeder Zweier zählt 2 Punkte, jeder Dreier 3. Berechne die Punkte für eine Gruppe und sichere sie in C. Wie kannst du die Punkte der anderen Gruppe dazuzählen?',
+  tip: 'Jeder Zweier zählt 2 Punkte, jeder Dreier 3. Berechne die Punkte für eine Gruppe und sichere sie in Fach c. Wie kannst du die Punkte der anderen Gruppe dazuzählen?',
   trial: [4, 2],
   total: (a, b) => 2 * a + 3 * b
 };
@@ -27,10 +28,8 @@ const shown = n => n ?? '–';
 const $ = id => document.getElementById(id);
 const storageKey = courseStorage['von-neumann'];
 
-const instructions = {a:'ld a', b:'ld b', x2:'mul 2', x3:'mul 3', put:'st c', add:'add c', out:'out akku'};
 function run(program,a,b,steps = program.length, fetched = false) {
-  const code = Machine.parse(program.map(key => instructions[key]).join('\n'));
-  code.forEach((op,i) => op.raw = commands[program[i]].name);
+  const code = Machine.parse(program.map(commandName).join('\n'));
   const m = Machine.run(code,{initial:{a,b}, phases:steps * 2 + Number(fetched)});
   m.writes = m.output.length;
   m.out = m.output.at(-1);
@@ -39,9 +38,9 @@ function run(program,a,b,steps = program.length, fetched = false) {
 
 const lessons = [
   ['Wo bleibt die Zahl?', 'Beim Basketball hat dein Team dreimal getroffen. Gib die Anzahl der Treffer ein.'],
-  ['Wer macht daraus Punkte?', 'Jeder Treffer zählt zwei Punkte. Die 3 liegt schon in Fach A. Führe die Befehle selbst aus.'],
+  ['Wer macht daraus Punkte?', 'Jeder Treffer zählt zwei Punkte. Die 3 liegt schon in Fach a. Führe die Befehle selbst aus.'],
   ['Wer holt den nächsten Befehl?', 'Diesmal sind es vier Treffer. Im Speicher liegt jetzt auch ein Programm. Das Steuerwerk holt immer einen Befehl und lässt ihn ausführen.'],
-  ['Wie rettest du die 6?', 'Drei Treffer zählen je zwei Punkte. Dazu kommen fünf Bonuspunkte in B. Im Akku ist nur Platz für eine Arbeitszahl.'],
+  ['Wie rettest du die 6?', 'Drei Treffer zählen je zwei Punkte. Dazu kommen fünf Bonuspunkte in Fach b. Im Akku ist nur Platz für eine Arbeitszahl.'],
   ['Wie viele Punkte hat dein Team?', 'Das Spiel ist vorbei. Die Zweier und Dreier wurden schon getrennt gezählt. Berechne die Punkte für beide Gruppen und gib die Summe einmal aus.']
 ];
 const glossary = [
@@ -113,7 +112,7 @@ function setBoard(m, program = []) {
     const field = document.createElement('div');
     field.classList.toggle('touched', cell === m.touched);
     const key = document.createElement('b');
-    key.textContent = lab ? cell : cell.toUpperCase();
+    key.textContent = cell;
     const value = document.createElement('strong');
     value.textContent = Machine.fmt(m.memory[cell]);
     field.append(key,value);
@@ -125,8 +124,8 @@ function setBoard(m, program = []) {
   $('out').textContent = result;
   $('incoming').textContent = lab ? (m.waiting ? 'Zahl für ' + m.waiting + ' …' : m.used ? sequence(labWork().inputs) : 'bereit')
     : stage === 0 ? (state.progress[0] ? '3 eingelesen' : 'bereit')
-    : m.memory.a == null ? 'bereit' : 'A = ' + m.memory.a + (m.memory.b == null ? '' : ' · B = ' + m.memory.b);
-  const values = stage >= 1 ? ['Akku ' + Machine.fmt(m.acc)] : ['A = ' + Machine.fmt(m.memory.a)];
+    : m.memory.a == null ? 'bereit' : 'a = ' + m.memory.a + (m.memory.b == null ? '' : ' · b = ' + m.memory.b);
+  const values = stage >= 1 ? ['Akku ' + Machine.fmt(m.acc)] : ['a = ' + Machine.fmt(m.memory.a)];
   if (full) values.unshift('Befehl ' + (m.ir || '–'));
   values.push('Ausgabe ' + result);
   $('summary').textContent = values.join(' · ');
@@ -141,7 +140,7 @@ function setBoard(m, program = []) {
     const li = document.createElement('li');
     if (current === i) li.className = m.error ? 'fault' : 'current';
     const name = document.createElement('span');
-    name.textContent = lab ? op.raw : commands[op].name;
+    name.textContent = lab ? op.raw : commandName(op);
     li.append(name);
     if (stage === 4) {
       for (const [action, label, title] of [['up','↑','nach oben'], ['down','↓','nach unten'], ['remove','×','löschen']]) {
@@ -195,50 +194,52 @@ function overview() {
   const program = ['a','x2','out'];
   const m = run(program, 3, null, state.intro);
   const explanations = [
-    'Die 3 ist ein Datenwert. „Lade A“, „Mal 2“ und „Ausgeben“ sind die Befehle des Programms.',
-    'Das Steuerwerk holt „Lade A“. Die 3 gelangt über den Bus zum Rechenwerk.',
-    'Das Rechenwerk verdoppelt die 3. Das Ergebnis ist 6.',
-    'Das Ausgabewerk zeigt die 6 an. Mit anderen Befehlen kann derselbe Rechner eine andere Aufgabe lösen.'
+    'Die 3 ist ein Datenwert. Führe „ld a“, „mul 2“ und „out akku“ nacheinander aus.',
+    '„ld a“ kopiert die 3 aus Fach a in den Akku.',
+    '„mul 2“ verdoppelt die Zahl im Akku. Dort steht jetzt die 6.',
+    '„out akku“ zeigt die 6 auf der Anzeigetafel.'
   ];
   if (!state.intro) {
     m.active = ['memory'];
     m.trace = 'Im Speicherwerk liegen die Zahl 3 und die drei Befehle.';
   }
   setBoard(m, program);
-  const labels = ['Beispiel starten', 'Verdoppeln', 'Ergebnis anzeigen', 'Beispiel wiederholen'];
+  const labels = [...program.map(commandName), 'Beispiel wiederholen'];
   return '<div class="intro-example"><strong>Wie werden aus 3 Treffern 6 Punkte?</strong>' +
     '<p aria-live="polite">' + explanations[state.intro] + '</p>' + button('demo', labels[state.intro], true) + '</div>';
 }
 
 function first(n) {
-  const m = run([], n ? 3 : null, null);
-  m.active = n === 0 ? ['entry'] : n < 3 ? ['entry','memory'] : ['memory','display'];
-  m.trace = n === 0 ? 'Das Eingabewerk wartet auf deine Zahl.'
-    : n < 3 ? 'Eingabewerk → Speicherwerk · Die 3 liegt in Fach A.'
-    : 'Speicherwerk → Ausgabewerk · Jetzt erscheint die 3.';
-  if (n === 3) m.output.push(3);
+  const program = ['in a', 'out a'];
+  const m = Machine.run(Machine.parse(program.join('\n')), {inputs: [3], phases: [0,2,2,4][n]});
+  if (!n) {
+    m.active = ['entry'];
+    m.trace = 'Das Eingabewerk wartet auf deine Zahl.';
+  }
   setBoard(m);
   $('sheet').textContent = 'Verfolge den Weg der Zahl. Was ist vor dem Anzeigen noch leer?';
   if (n === 0) return '<form id="read" class="action-row" novalidate>' + numberField('entry-number','Treffer') +
-    '<button class="btn">Einlesen</button></form>';
-  if (n === 1) return prompt('Die Eingabe ist weg. Was sieht das Publikum jetzt auf der Anzeigetafel?') +
+    '<button class="btn">' + program[0] + '</button></form>';
+  if (n === 1) return prompt('„in a“ hat die 3 in Fach a gespeichert. Was sieht das Publikum jetzt auf der Anzeigetafel?') +
     row(button('wrong', 'Die 3', true) + button('forward','Noch nichts',true));
-  if (n === 2) return prompt('Die Zahl ist gespeichert. Schicke sie jetzt an die Anzeigetafel.') + row(button('forward','A anzeigen'));
-  feedback('Einlesen, Speichern und Ausgeben sind drei verschiedene Aufgaben.', 'success');
+  if (n === 2) return prompt('Die Zahl ist gespeichert. Schicke sie jetzt an die Anzeigetafel.') + row(button('forward',program[1]));
+  feedback('„in a“ speichert die Eingabe in Fach a. „out a“ zeigt den Wert aus diesem Fach an.', 'success');
   return '';
 }
 
 function second(n) {
-  const m = run(['a','x2','out'], 3, null, [0,1,2,2,3][n]);
-  if (!n) m.trace = 'Speicherwerk · Die 3 wartet in Fach A.';
+  const program = ['a','x2','out'];
+  const m = run(program, 3, null, [0,1,2,2,3][n]);
+  const next = program[m.pos];
+  if (!n) m.trace = 'Speicherwerk · Die 3 wartet in Fach a.';
   setBoard(m);
   $('sheet').textContent = 'Beobachte nach jedem Befehl, was sich ändert. Ein Strich steht für ein leeres Feld.';
-  if (n === 0) return prompt('Kopiere die Trefferzahl ins Rechenwerk.') + row(button('forward','Lade A'));
-  if (n === 1) return prompt('Der Akku merkt sich die 3. Die ALU rechnet damit. Was ergibt das Doppelte?') + row(button('forward','Mal 2'));
-  if (n === 2) return prompt('Warum steht in Fach A immer noch die 3?') +
+  if (n === 0) return prompt('Kopiere die Trefferzahl aus Fach a in den Akku.') + row(button('forward',commandName(next)));
+  if (n === 1) return prompt('Der Akku merkt sich die 3. Die ALU rechnet damit. Was ergibt das Doppelte?') + row(button('forward',commandName(next)));
+  if (n === 2) return prompt('Warum steht in Fach a immer noch die 3?') +
     row(button('forward','Das Rechenwerk rechnet mit einer Kopie.',true) + button('wrong','Das Speicherwerk hat falsch gerechnet.',true));
-  if (n === 3) return prompt('Die 6 ist berechnet. Zeige dem Publikum das Ergebnis.') + row(button('forward','Ausgeben'));
-  feedback('Drei Treffer ergeben sechs Punkte. Die ursprüngliche Trefferzahl bleibt in A.', 'success');
+  if (n === 3) return prompt('Die 6 ist berechnet. Zeige dem Publikum das Ergebnis.') + row(button('forward',commandName(next)));
+  feedback('Drei Treffer ergeben sechs Punkte. Die ursprüngliche Trefferzahl bleibt in Fach a.', 'success');
   return '';
 }
 
@@ -257,7 +258,7 @@ function third(n) {
   if (n === 6) return prompt('Wo lagen die Zahl 4 und der Befehl „' + commands[program[1]].name + '“ vor dem Start?') +
     row(button('wrong','Beide im Steuerwerk',true) + button('forward','Beide im Speicherwerk',true));
   feedback('Beim Von-Neumann-Rechner liegen Daten und Programm im selben Speicherwerk. Das Steuerwerk holt die Befehle der Reihe nach.', 'success');
-  return row(button('swap',state.triple ? 'Mit „Mal 2“ wiederholen' : 'Nur Zeile 2 ändern und „Mal 3“ testen',true));
+  return row(button('swap',state.triple ? 'Mit „mul 2“ wiederholen' : 'Nur Zeile 2 ändern und „mul 3“ testen',true));
 }
 
 function fourth(n) {
@@ -265,22 +266,22 @@ function fourth(n) {
   const m = run(program, 3, 5, [2,3,2,3,4,5,6][n]);
   setBoard(m, program);
   $('sheet').textContent = 'Wann geht die 6 verloren? In welchem Fach kannst du sie sichern?';
-  if (n === 0) return prompt('Die ersten zwei Befehle sind fertig. Was passiert mit der 6, wenn du B lädst? Vermute zuerst.') + row(button('forward','Lade B'));
+  if (n === 0) return prompt('Die ersten zwei Befehle sind fertig. Was passiert mit der 6, wenn du den Wert aus Fach b lädst? Vermute zuerst.') + row(button('forward',commands.b.name));
   if (n === 1) return prompt('Die 5 hat die 6 ersetzt. Gehe einen Schritt zurück und ergänze einen Befehl.') + row(button('forward','Zurück zur 6'));
-  if (n === 2) return prompt('Wie bleibt die 6 im Rechner verfügbar, auch wenn du gleich B lädst?') +
-    row(button('wrong','Ausgeben',true) + button('forward','Speichere C',true));
-  if (n === 3) return prompt('Die 6 ist gesichert. Lade die fünf Bonuspunkte.') + row(button('forward','Lade B'));
+  if (n === 2) return prompt('Wie sicherst du die 6, bevor „ld b“ sie im Akku ersetzt?') +
+    row(button('wrong',commands.out.name,true) + button('forward',commands.put.name,true));
+  if (n === 3) return prompt('Die 6 ist gesichert. Lade die fünf Bonuspunkte.') + row(button('forward',commands.b.name));
   if (n === 4) return prompt('Rechne die gesicherten Punkte dazu.') +
-    row(button('forward','Addiere C',true) + button('wrong','Speichere C',true));
-  if (n === 5) return prompt('Zeige die Summe auf der Anzeigetafel.') + row(button('forward','Ausgeben'));
-  feedback('6 + 5 = 11. Fach C hat das erste Ergebnis aufbewahrt, während das Rechenwerk die 5 geladen hat.', 'success');
+    row(button('forward',commands.add.name,true) + button('wrong',commands.put.name,true));
+  if (n === 5) return prompt('Zeige die Summe auf der Anzeigetafel.') + row(button('forward',commands.out.name));
+  feedback('6 + 5 = 11. Fach c hat das erste Ergebnis aufbewahrt, während das Rechenwerk die 5 geladen hat.', 'success');
   return '';
 }
 
 function editor() {
   const t = task();
   return '<div class="inputs">' +
-    numberField('a','A · ' + t.labels[0]) + numberField('b','B · ' + t.labels[1]) + '</div>' +
+    numberField('a','a · ' + t.labels[0]) + numberField('b','b · ' + t.labels[1]) + '</div>' +
     '<p class="example">' + t.example + '</p>' +
     prompt(t.instruction || 'Baue dein Programm mit den Befehlen. Verschiebe sie bei Bedarf mit ↑ und ↓.') +
     '<div class="palette">' + keys.map(op => button('insert-' + op, commands[op].name, true)).join('') + '</div>' +
@@ -295,7 +296,7 @@ function evaluateProgram(work, exercise) {
     const m = run(work.program,a,b);
     const ok = !m.error && m.writes === 1 && m.out === exercise.total(a,b);
     const result = m.error ? 'Stopp in Zeile ' + (m.pos + 1) : m.writes > 1 ? 'mehrere Ausgaben' : shown(m.out);
-    return { ok, text: 'A = ' + a + ', B = ' + b + ' → ' + result + (ok ? ' ✓' : ' · Ziel ' + exercise.total(a,b)) };
+    return { ok, text: 'a = ' + a + ', b = ' + b + ' → ' + result + (ok ? ' ✓' : ' · Ziel ' + exercise.total(a,b)) };
   });
   return results;
 }
@@ -308,9 +309,9 @@ function numbers() {
 function drawEditor() {
   const data = numbers();
   const m = run(draft().program, ...(data || [null,null]), data ? draft().steps : 0);
-  if (!m.pos && !m.error) m.trace = data ? 'Daten eingelesen. Dein Programm beginnt in Zeile 1.' : 'Teste zuerst mit A = ' + task().trial[0] + ' und B = ' + task().trial[1] + '.';
+  if (!m.pos && !m.error) m.trace = data ? 'Daten eingelesen. Dein Programm beginnt in Zeile 1.' : 'Teste zuerst mit a = ' + task().trial[0] + ' und b = ' + task().trial[1] + '.';
   setBoard(m, draft().program);
-  $('preview').textContent = draft().program.length ? draft().program.map(op => commands[op].name).join(' → ') : '';
+  $('preview').textContent = draft().program.length ? draft().program.map(commandName).join(' → ') : '';
   const results = draft().checked ? evaluateProgram(draft(), task()) : [];
   $('test-results').replaceChildren();
   for (const result of results) {
@@ -391,7 +392,7 @@ function draw() {
     '<dt>' + name + '</dt><dd>' + meaning + '</dd>').join('');
   if (i === 5) $('glossary').innerHTML = labHelp.map(([cmd,meaning]) =>
     '<dt>' + cmd + '</dt><dd>' + meaning + '</dd>').join('') + $('glossary').innerHTML;
-  if (i === 4) $('glossary').innerHTML += keys.map(key =>
+  if (i === 3 || i === 4) $('glossary').innerHTML += keys.map(key =>
     '<dt>' + commands[key].name + '</dt><dd>' + commands[key].meaning + '</dd>').join('');
   feedback();
   $('activity').innerHTML = [overview,first,second,third,fourth,editor,labEditor][i + 1](n);
@@ -442,7 +443,7 @@ function edit(action, i) {
 }
 function test(action) {
   if (!draft().program.length) return feedback('Wähle zuerst einen Befehl für dein Programm.', 'error');
-  if (!numbers()) return feedback('Trage bei A und B je eine ganze Zahl von 0 bis 9 ein.', 'error');
+  if (!numbers()) return feedback('Trage bei a und b je eine ganze Zahl von 0 bis 9 ein.', 'error');
   draft().checked = action === 'check';
   if (action === 'step') {
     const previous = run(draft().program,...numbers(),draft().steps);
@@ -512,11 +513,11 @@ $('activity').onclick = event => {
   }
   if (action === 'forward') return advance();
   if (action === 'wrong') {
-    const hints = ['Die 3 liegt in A. Schau nach, ob sie auch schon auf der Anzeige steht.',
+    const hints = ['Die 3 liegt in Fach a. Schau nach, ob sie auch schon auf der Anzeige steht.',
       'Das Speicherwerk bewahrt die 3 auf. Welches Werk verdoppelt sie?',
       'Das Steuerwerk holt immer nur den aktuellen Befehl. Wo steht die ganze Liste?',
       state.progress[3] === 2 ? 'Die Anzeigetafel zeigt Zahlen nur an. Wähle ein Speicherfach.'
-        : 'So würdest du die 6 in C überschreiben. Du brauchst die Summe.'];
+        : 'So würdest du die 6 in Fach c überschreiben. Du brauchst die Summe.'];
     feedback(hints[state.stage], 'error');
   } else if (action === 'swap') {
     state.triple = !state.triple;

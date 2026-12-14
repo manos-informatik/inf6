@@ -7,7 +7,6 @@ const Machine = (() => {
   const number = s => numbers.test(s) && Number.isFinite(Number(s.replace(',', '.')))
     ? Number(s.replace(',', '.')) : null;
   const fmt = n => n == null ? '–' : String(Number(n.toPrecision(12))).replace('.', ',');
-  const label = cell => cell.toUpperCase();
   const ops = {
     in: 'Lies eine Zahl ein und lege sie im gewählten Fach ab.',
     ld: 'Lade eine Zahl oder den Inhalt eines Fachs in den Akku.',
@@ -70,31 +69,31 @@ const Machine = (() => {
         break;
       }
       if (!['in','st','end'].includes(op) && value === null) {
-        stop(cell ? 'Fach ' + label(arg) + ' ist noch leer.' : 'Der Akku ist leer. Lade zuerst eine Zahl.');
+        stop(cell ? 'Fach ' + arg + ' ist noch leer.' : 'Der Akku ist leer. Lade zuerst eine Zahl.');
         break;
       }
       if (op === 'div' && value === 0) { stop('Du kannst nicht durch 0 teilen.'); break; }
       if (op === 'in') {
         if (m.used >= inputs.length) {
           m.waiting = arg;
-          signal(['control','entry'], 'Das Steuerwerk wartet auf eine Eingabe für Fach ' + label(arg) + '.');
+          signal(['control','entry'], 'Das Steuerwerk wartet auf eine Eingabe für Fach ' + arg + '.');
           break;
         }
         m.memory[arg] = inputs[m.used++];
-        signal(['entry','memory'], 'Eingabe → Fach ' + label(arg) + ' · ' + fmt(m.memory[arg]), arg);
+        signal(['entry','memory'], 'Eingabe → Fach ' + arg + ' · ' + fmt(m.memory[arg]), arg);
       } else if (op === 'ld') {
         m.acc = value;
         if (arg === 'e' && m.savedSum) m.reloadedSum = true;
-        signal([cell ? 'memory' : 'control','alu'], (cell ? 'Fach ' + label(arg) : 'Zahl im Befehl') +
+        signal([cell ? 'memory' : 'control','alu'], (cell ? 'Fach ' + arg : 'Zahl im Befehl') +
           ' → Akku · ' + fmt(value) + ' wird kopiert.', cell ? arg : '');
       } else if (op === 'st') {
         m.memory[arg] = before;
         if (arg === 'e') m.savedSum = m.used >= 2 && before === inputs[0] + inputs[1];
-        signal(['alu','memory'], 'Akku → Fach ' + label(arg) + ' · ' + fmt(before) + ' wird gespeichert.', arg);
+        signal(['alu','memory'], 'Akku → Fach ' + arg + ' · ' + fmt(before) + ' wird gespeichert.', arg);
       } else if (op === 'out') {
         m.output.push(value);
         signal([cell ? 'memory' : arg === 'akku' ? 'alu' : 'control','display'],
-          (cell ? 'Fach ' + label(arg) : arg === 'akku' ? 'Akku' : 'Zahl im Befehl') +
+          (cell ? 'Fach ' + arg : arg === 'akku' ? 'Akku' : 'Zahl im Befehl') +
           ' → Ausgabe · ' + fmt(value), cell ? arg : '');
       } else if (op === 'end') {
         m.halted = true;

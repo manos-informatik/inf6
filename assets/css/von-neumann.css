@@ -214,8 +214,17 @@ input[type=number] { width: 5rem; text-align: center; }
   #test-results { grid-template-columns: minmax(0,1fr); }
 }
 
+.instruction-cycle {
+  display: grid;
+  gap: .75rem;
+  margin: .8rem 0 1.25rem;
+  padding-left: 1.4rem;
+}
+.instruction-cycle li { padding-left: .25rem; }
+.instruction-cycle li::marker { color: var(--primary); font-weight: 700; }
+.instruction-cycle strong { display: block; color: var(--primary); }
 .intro-example { text-align: center; padding: 1rem; border-radius: 12px; background: var(--inset); }
-.intro-example strong { color: var(--primary); }
+.intro-example h3 { color: var(--primary); font-size: 1.05rem; }
 .intro-example p { margin: .55rem 0 1rem; }
 @media (min-width: 901px) and (max-width: 1100px) {
   .steps button { font-size: .9rem; gap: .3rem; padding-inline: .15rem; }

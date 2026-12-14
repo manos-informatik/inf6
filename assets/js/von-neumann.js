@@ -212,19 +212,29 @@ function overview() {
   const program = ['a','x2','out'];
   const m = run(program, state.intro, {initial: {a:3}});
   const explanations = [
-    'Die 3 ist ein Datenwert. Führe „ld a“, „mul 2“ und „out akku“ nacheinander aus.',
-    '„ld a“ kopiert die 3 aus Fach a in den Akku.',
-    '„mul 2“ verdoppelt die Zahl im Akku. Dort steht jetzt die 6.',
-    '„out akku“ zeigt die 6 auf der Anzeigetafel.'
+    'Das Eingabewerk hat die 3 in Fach a gespeichert. Jeder Treffer zählt zwei Punkte. Klicke auf „ld a“ und beobachte den Akku.',
+    '„ld a“ kopiert die 3 aus Fach a in den Akku. Das ist der kleine Speicher im Rechenwerk. In Fach a bleibt die 3 stehen.',
+    'Bei „mul 2“ berechnet die ALU im Rechenwerk 3 × 2 und schreibt die 6 in den Akku. Warum ist die Anzeige noch leer?',
+    'Erst „out akku“ schickt die 6 an das Ausgabewerk. Das Publikum sieht jetzt die Punkte. In Fach a steht weiter die Anzahl der Treffer.'
   ];
   if (!state.intro) {
     m.active = ['memory'];
-    m.trace = 'Im Speicherwerk liegen die Zahl 3 und die drei Befehle.';
+    m.trace = 'Die 3 in Fach a ist ein Datenwert. Die drei Befehle darunter bilden das Programm.';
   }
   setBoard(m, program);
   const labels = [...program.map(commandName), 'Beispiel wiederholen'];
-  return '<div class="intro-example"><strong>Wie werden aus 3 Treffern 6 Punkte?</strong>' +
-    '<p aria-live="polite">' + explanations[state.intro] + '</p>' + button('demo', labels[state.intro], true) + '</div>';
+  return `
+    <h3>Wie läuft ein Befehl ab?</h3>
+    <ol class="instruction-cycle">
+      <li><strong>Holen</strong>Der Befehlszähler zeigt die nächste Zeile. Das Steuerwerk holt den Befehl aus dem Speicher ins Befehlsregister.</li>
+      <li><strong>Entschlüsseln</strong>Das Steuerwerk liest zum Beispiel „mul 2“. Es beauftragt das Rechenwerk, mit 2 zu multiplizieren.</li>
+      <li><strong>Ausführen</strong>Das Rechenwerk verdoppelt die Zahl im Akku. Dann holt das Steuerwerk den nächsten Befehl.</li>
+    </ol>
+    <div class="intro-example">
+      <h3>Wie werden aus 3 Treffern 6 Punkte?</h3>
+      <p aria-live="polite">${explanations[state.intro]}</p>
+      ${button('demo', labels[state.intro], true)}
+    </div>`;
 }
 
 function first(n) {
@@ -422,7 +432,7 @@ function draw() {
     : 'Schritt ' + (i + 1) + ' von 5';
   $('question').textContent = intro ? 'Was ist ein Von-Neumann-Rechner?' : i === 5 ? labTask().title : lessons[i][0];
   $('context').textContent = intro
-    ? 'Das ist ein Modell dafür, wie ein Computer arbeitet. Im selben Speicher liegen Daten und die Befehle eines Programms. Das Steuerwerk holt die Befehle der Reihe nach und lässt sie ausführen.'
+    ? 'In diesem Computermodell liegen Daten und Programmbefehle im selben Speicherwerk. Der Bus verbindet die Werke. Über seine Leitungen gelangen Daten und Befehle von einem Werk zum anderen.'
     : i === 5 ? labTask().text : lessons[i][1];
   $('record').hidden = intro || i >= 4;
   $('sheet-number').textContent = 'Aufgabe ' + (i + 1);

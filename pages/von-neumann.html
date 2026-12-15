@@ -46,7 +46,25 @@
       <button data-stage="3"><b>4</b> Sichern</button>
       <button data-stage="4"><b>5</b> Programmieren</button>
       <button data-stage="5">Weitere Aufgaben</button>
+      <button id="video-tab" aria-controls="video"><span aria-hidden="true">▶</span> In echt</button>
     </nav>
+    <section id="video" class="panel" aria-labelledby="video-title" hidden>
+      <p class="eyebrow">Für Neugierige · Video</p>
+      <h2 id="video-title" tabindex="-1">Wie funktioniert das in echt?</h2>
+      <p class="lead">Achte darauf, wie das Steuerwerk den nächsten Befehl aus dem Speicher holt.</p>
+      <iframe id="video-player" title="Computer einfach erklärt: Von-Neumann-Rechner von Michael Holzheu"
+        data-src="https://www.youtube-nocookie.com/embed/rGUXWxb7YVI?fs=1&amp;playsinline=1&amp;hl=de"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      <p class="video-note" id="video-hint">Video von Michael Holzheu · Das Vollbildsymbol findest du nach dem Start unten rechts im Player.</p>
+      <p class="video-note" id="video-local" hidden>Du hast die Seite als Datei geöffnet. Öffne das Video von Michael Holzheu auf YouTube. Dort kannst du auch ins Vollbild wechseln.</p>
+      <div class="action-row">
+        <a class="btn ghost" href="https://www.youtube.com/watch?v=rGUXWxb7YVI" target="_blank" rel="noopener noreferrer">
+          Auf YouTube öffnen <span aria-hidden="true">↗</span>
+        </a>
+        <button id="video-back" class="btn">← Zurück zum Lernen</button>
+      </div>
+    </section>
     <section id="practice" class="panel" aria-labelledby="practice-title" hidden>
       <h2 id="practice-title" tabindex="-1">Weitere Aufgaben</h2>
       <p class="lead">Wähle eine Aufgabe. Für jede Aufgabe bleibt dein Programm erhalten.</p>

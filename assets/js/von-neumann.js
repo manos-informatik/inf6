@@ -465,10 +465,26 @@ function draw() {
 
 function go(i, list = false) {
   pauseLab();
-  if (list) state.choice = '';
-  state.stage = i;
-  draw();
-  ($('workspace').hidden ? $('practice-title') : $('question')).focus({ preventScroll: true });
+  // Der freiwillige Videoreiter lässt den letzten Lernschritt im Speicher.
+  const video = i === 'video';
+  const player = $('video-player');
+  // YouTube erst beim Öffnen laden und beim Wechsel den Ton stoppen.
+  if (video && !player.hidden && !player.hasAttribute('src')) player.src = player.dataset.src;
+  if (!video) player.removeAttribute('src');
+  $('video').hidden = !video;
+  document.querySelector('.restart').hidden = video;
+  if (video) {
+    $('workspace').hidden = $('practice').hidden = true;
+    document.querySelector('.steps [aria-current]')?.removeAttribute('aria-current');
+    $('video-tab').setAttribute('aria-current', 'page');
+  } else {
+    $('video-tab').removeAttribute('aria-current');
+    if (list) state.choice = '';
+    state.stage = i;
+    draw();
+  }
+  const heading = video ? 'video-title' : $('workspace').hidden ? 'practice-title' : 'question';
+  $(heading).focus({ preventScroll: true });
   document.querySelector('.steps').scrollIntoView({block:'start'});
 }
 function advance() {
@@ -514,6 +530,13 @@ function test(action) {
 document.querySelectorAll('.steps [data-stage]').forEach(tab => {
   tab.onclick = () => go(Number(tab.dataset.stage), tab.dataset.stage === '5');
 });
+// Lokalen Dateien fehlt der von YouTube benötigte HTTP-Referer (Fehler 153).
+if (location.protocol === 'file:') {
+  $('video-player').hidden = $('video-hint').hidden = true;
+  $('video-local').hidden = false;
+}
+$('video-tab').onclick = () => go('video');
+$('video-back').onclick = () => go(state.stage);
 $('back-to-list').onclick = () => go(5, true);
 $('next').onclick = () => {
   if (state.stage === 5) {
